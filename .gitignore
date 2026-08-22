@@ -1,0 +1,16 @@
+# 가상환경
+.venv/
+venv/
+
+# 파이썬 캐시/빌드
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# 런타임 산출물
+cache_bronze.csv
+
+# OS
+.DS_Store

@@ -1,0 +1,14 @@
+# 핵심 엔진(bottleuniverse.pipeline 등)은 순수 표준 라이브러리 — 설치 불필요.
+# 아래는 HTTP API(bottleuniverse.api)에만 필요.
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+
+# VLM 라벨 추출(VisionLLMExtractor) + 향미 벡터 추출(LLMVectorizer). ANTHROPIC_API_KEY 필요.
+anthropic>=0.40
+
+# 향미 우주(flavor): 리뷰 → 15차원 → 3D 좌표.
+#   numpy·scikit-learn은 필수(임베더/스케일), umap-learn은 권장(없으면 PCA 폴백).
+numpy>=1.24
+scikit-learn>=1.3
+umap-learn>=0.5

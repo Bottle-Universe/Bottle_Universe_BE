@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bottleuniverse"
+version = "0.1.0"
+description = "라벨 스캔 → 통합 주류 데이터 탐색 (MVP: 위스키/와인/맥주/사케)"
+requires-python = ">=3.9"
+readme = "bottleuniverse/README.md"
+# 핵심 엔진은 표준 라이브러리만 사용. 아래는 HTTP API + VLM 추출용.
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "python-multipart>=0.0.9",
+    "anthropic>=0.40",
+    "numpy>=1.24",
+    "scikit-learn>=1.3",
+]
+
+[project.optional-dependencies]
+dev = ["httpx>=0.27"]
+flavor = ["umap-learn>=0.5"]   # 향미 우주 UMAP (없으면 PCA 폴백)
+
+[project.scripts]
+bottleuniverse = "bottleuniverse.__main__:main"
+
+[tool.setuptools]
+packages = ["bottleuniverse", "bottleuniverse.flavor"]
