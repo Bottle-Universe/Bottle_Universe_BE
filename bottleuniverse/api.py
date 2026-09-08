@@ -15,7 +15,7 @@ import binascii
 from contextlib import asynccontextmanager
 from typing import Any, Optional
 
-from fastapi import FastAPI, UploadFile, File, Form
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -25,6 +25,7 @@ from .pipeline import LookupService
 from .extractor import default_extractor
 from .enricher import default_enricher
 from .flavor import default_flavor_service
+from .auth.router import router as auth_router
 
 state: dict[str, Any] = {}
 
@@ -37,7 +38,13 @@ async def lifespan(app: FastAPI):
     flavor = default_flavor_service()
     state["flavor"] = flavor
     # 인덱스 빌드(수 초 소요) — 서버 기동 시 1회. flavor를 넘겨 조회 응답에 좌표 부착.
-    state["service"] = LookupService(enricher=enricher, flavor=flavor)
+    try:
+        state["service"] = LookupService(enricher=enricher, flavor=flavor)
+        state["dataset_error"] = None
+    except FileNotFoundError as exc:
+        # 인증과 운영 상태 API는 원본 상품 CSV가 없는 개발 환경에서도 기동한다.
+        state["service"] = None
+        state["dataset_error"] = str(exc)
     state["extractor"] = default_extractor()
     state["enricher"] = enricher
     yield
@@ -45,6 +52,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="바틀 유니버스 API", version="0.1.0", lifespan=lifespan)
+app.include_router(auth_router)
 
 # 프론트(로컬 개발 서버 등)에서 호출 가능하도록 CORS 허용
 app.add_middleware(
@@ -87,13 +95,22 @@ class FlavorPositionIn(BaseModel):
     category: Optional[str] = None
 
 
+def lookup_service() -> LookupService:
+    svc = state.get("service")
+    if svc is None:
+        raise HTTPException(status_code=503, detail={"code": "catalog_unavailable"})
+    return svc
+
+
 @app.get("/health")
 def health():
     svc: LookupService = state.get("service")
     enr = state.get("enricher")
     flv = state.get("flavor")
-    return {"status": "ok" if svc else "starting",
+    return {"status": "ok" if svc else "degraded",
             "dataset_size": svc.size if svc else 0,
+            "auth": "ready",
+            "dataset_error": state.get("dataset_error"),
             "extractor": state.get("extractor").name if state.get("extractor") else None,
             "enricher": enr.name if enr else None,
             "flavor": {"vectorizer": flv.vectorizer.name if flv else None,
@@ -103,7 +120,7 @@ def health():
 @app.post("/lookup")
 def lookup(body: ExtractionIn):
     """이미 추출된 라벨 정보로 데이터셋 조회."""
-    svc: LookupService = state["service"]
+    svc = lookup_service()
     ex = LabelExtraction.from_dict(body.model_dump(exclude_none=True))
     return svc.lookup(ex)
 
@@ -124,7 +141,7 @@ async def scan(
     지금은 StubExtractor라 hint 폼 필드를 추출 결과로 사용한다.
     실제 배포 시 이 자리에 VisionLLMExtractor를 꽂으면 image_bytes를 읽는다.
     """
-    svc: LookupService = state["service"]
+    svc = lookup_service()
     extractor = state["extractor"]
     img = await image.read() if image is not None else None
     hint = {"producer": producer, "expression": expression, "age": age,
@@ -142,7 +159,7 @@ def scan_base64(body: ScanB64In):
     카메라 결과를 base64로 들고 있어 이 경로가 프론트에 가장 잘 맞는다.
     반환 형태는 /scan 과 동일: {extraction, result}.
     """
-    svc: LookupService = state["service"]
+    svc = lookup_service()
     extractor = state["extractor"]
     raw = (body.image_base64 or "").strip()
     if raw.startswith("data:") and "," in raw:  # data URL 프리픽스 제거

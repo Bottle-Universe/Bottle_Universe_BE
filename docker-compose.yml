@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: bottle_universe
+      POSTGRES_USER: bottle
+      POSTGRES_PASSWORD: bottle
+    ports:
+      - "5432:5432"
+    volumes:
+      - bottle_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bottle -d bottle_universe"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  bottle_postgres:

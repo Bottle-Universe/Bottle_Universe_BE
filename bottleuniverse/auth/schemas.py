@@ -1,0 +1,50 @@
+from pydantic import BaseModel, EmailStr, Field
+from typing import Optional
+
+
+class EmailSignupIn(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=10, max_length=128)
+    display_name: Optional[str] = Field(default=None, min_length=1, max_length=100)
+
+
+class EmailLoginIn(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=128)
+
+
+class ResendVerificationIn(BaseModel):
+    email: EmailStr
+
+
+class VerifyEmailIn(BaseModel):
+    token: str = Field(min_length=20, max_length=256)
+
+
+class RefreshIn(BaseModel):
+    refresh_token: str = Field(min_length=20, max_length=256)
+
+
+class OAuthCodeIn(BaseModel):
+    code: str = Field(min_length=2, max_length=4096)
+    redirect_uri: str = Field(min_length=3, max_length=2048)
+    code_verifier: Optional[str] = Field(default=None, max_length=256)
+
+
+class UserOut(BaseModel):
+    id: str
+    email: Optional[str]
+    display_name: Optional[str]
+    is_email_verified: bool
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: str = "bearer"
+    expires_in: int
+    user: UserOut
+
+
+class MessageOut(BaseModel):
+    message: str

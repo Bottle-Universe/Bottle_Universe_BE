@@ -11,6 +11,11 @@ dist/
 
 # 런타임 산출물
 cache_bronze.csv
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite3
 
 # OS
 .DS_Store
