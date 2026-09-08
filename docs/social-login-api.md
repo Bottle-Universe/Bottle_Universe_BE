@@ -13,7 +13,7 @@
 | 항목 | 상태 |
 |---|---|
 | Google 클라이언트 설정 및 토큰 서버 통신 | 확인 완료 |
-| Google 로컬 실계정 전체 흐름 | 재확인 필요. Swagger가 PKCE 없이 `code_verifier: "string"`을 전송해 실패했고 해당 예시는 수정됨 |
+| Google 로컬 실계정 전체 흐름 | 성공 (`POST /v1/auth/oauth/google` 200) |
 | Kakao 로컬 실계정 전체 흐름 | 성공 (`POST /v1/auth/oauth/kakao` 200) |
 | 소셜 계정 생성 및 재로그인 자동 테스트 | 통과 |
 | PostgreSQL 인증 테이블 마이그레이션 | 로컬 적용 완료 |
