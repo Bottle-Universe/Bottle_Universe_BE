@@ -16,6 +16,7 @@
 | Google 로컬 실계정 전체 흐름 | 성공 (`POST /v1/auth/oauth/google` 200) |
 | Kakao 로컬 실계정 전체 흐름 | 성공 (`POST /v1/auth/oauth/kakao` 200) |
 | 소셜 계정 생성 및 재로그인 자동 테스트 | 통과 |
+| 가입 요청의 고유 닉네임 검증 | 구현 완료 |
 | PostgreSQL 인증 테이블 마이그레이션 | 로컬 적용 완료 |
 | 운영 서버 및 운영 도메인 | 미정 |
 
@@ -72,7 +73,8 @@ Google에서 받은 일회용 authorization code를 Bottle Universe 토큰으로
 ```json
 {
   "code": "authorization-code-from-google",
-  "redirect_uri": "https://<프론트인증도메인>/oauth/google/callback"
+  "redirect_uri": "https://<프론트인증도메인>/oauth/google/callback",
+  "nickname": "BottleFriend"
 }
 ```
 
@@ -82,7 +84,8 @@ PKCE를 사용한 요청:
 {
   "code": "authorization-code-from-google",
   "redirect_uri": "https://<프론트인증도메인>/oauth/google/callback",
-  "code_verifier": "authorization-request에서-사용한-원본-verifier"
+  "code_verifier": "authorization-request에서-사용한-원본-verifier",
+  "nickname": "BottleFriend"
 }
 ```
 
@@ -93,6 +96,7 @@ PKCE를 사용한 요청:
 | `code` | string | O | Google이 callback으로 전달한 일회용 authorization code |
 | `redirect_uri` | string | O | authorization 요청에 사용한 값과 완전히 동일해야 함 |
 | `code_verifier` | string | X | PKCE를 사용한 경우에만 원본 verifier 전송, 최대 256자 |
+| `nickname` | string | 신규 가입 시 O | 2~20자 고유 닉네임. 기존 소셜 계정 로그인에서는 생략 가능 |
 
 ## 5. Kakao 로그인/가입
 
@@ -105,7 +109,8 @@ Kakao에서 받은 일회용 authorization code를 Bottle Universe 토큰으로 
 ```json
 {
   "code": "authorization-code-from-kakao",
-  "redirect_uri": "https://<프론트인증도메인>/oauth/kakao/callback"
+  "redirect_uri": "https://<프론트인증도메인>/oauth/kakao/callback",
+  "nickname": "BottleFriend"
 }
 ```
 
@@ -125,18 +130,19 @@ Google과 Kakao의 성공 응답은 같다.
     "id": "UUID",
     "email": "user@example.com",
     "display_name": "사용자 이름",
+    "nickname": "BottleFriend",
     "is_email_verified": true
   }
 }
 ```
 
-Kakao에서 이메일 제공 동의를 받지 않았거나 유효한 이메일을 제공하지 않으면 `email`은 `null`, `is_email_verified`는 `false`일 수 있다. 프론트는 이메일이 항상 존재한다고 가정하면 안 된다.
+Kakao에서 이메일 제공 동의를 받지 않았거나 유효한 이메일을 제공하지 않으면 `email`은 `null`, `is_email_verified`는 `false`일 수 있다. 닉네임은 모든 사용자에게 존재한다.
 
 계정 연결 규칙:
 
 1. 동일 provider와 provider 사용자 ID가 존재하면 기존 계정으로 로그인한다.
 2. provider가 검증한 이메일이 기존 Bottle Universe 계정과 같으면 해당 계정에 소셜 계정을 연결한다.
-3. 검증된 이메일이 없으면 이메일이 없는 새 사용자로 생성할 수 있다.
+3. 검증된 이메일이 없으면 가입 요청의 고유 닉네임으로 이메일이 없는 새 사용자를 생성할 수 있다.
 
 ## 7. 토큰 사용 API
 
@@ -155,6 +161,7 @@ Authorization: Bearer <access_token>
   "id": "UUID",
   "email": "user@example.com",
   "display_name": "사용자 이름",
+  "nickname": "BottleFriend",
   "is_email_verified": true
 }
 ```
@@ -210,6 +217,9 @@ Authorization: Bearer <access_token>
 | 401 | `invalid_refresh_token` | 로컬 토큰 삭제 후 로그인 화면으로 이동 |
 | 403 | `user_unavailable` | 사용 불가 계정 안내 후 로컬 토큰 삭제 |
 | 409 | `social_account_conflict` | 일반 오류 안내 후 서버 로그 확인 요청 |
+| 409 | `nickname_already_taken` | 다른 닉네임 입력 요청 |
+| 422 | `nickname_required` | 소셜 신규 가입 요청에 닉네임을 포함한 뒤 새 authorization code로 다시 요청 |
+| 422 | `invalid_nickname` | 2~20자 한글·영문·숫자·밑줄 규칙 안내 |
 | 422 | 요청 검증 오류 | 필수 필드, JSON 문법, 길이 확인. provider 로그인 재시도 전에 요청 구성부터 수정 |
 
 authorization code는 짧게 유효하고 한 번만 사용할 수 있다. 실패 후에는 새 provider 로그인을 시작해 새 code를 받는 것을 기본 정책으로 한다.
@@ -232,10 +242,11 @@ authorization code는 짧게 유효하고 한 번만 사용할 수 있다. 실�
 4. callback의 `code`를 URL decode한 뒤 백엔드로 한 번만 전송한다.
 5. `redirect_uri`는 provider authorization 요청에 사용한 문자열과 동일하게 전송한다.
 6. access token은 짧게 보관하고 refresh token은 Android Keystore 기반 암호화 저장소에 보관한다.
-7. API가 401을 반환하면 refresh를 동시에 여러 번 호출하지 않도록 단일 갱신 흐름을 둔다.
-8. refresh 성공 시 access/refresh token 두 값을 함께 교체한다.
-9. 로그아웃 성공 여부와 관계없이 기기에서 두 토큰을 제거한다.
-10. code, verifier, provider token, Bottle Universe token을 Logcat과 오류 리포트에 기록하지 않는다.
+7. 소셜 가입 화면은 provider 인증 전에 닉네임을 받고 OAuth API 요청에 함께 전송한다. 기존 사용자 로그인은 닉네임을 생략한다.
+8. API가 401을 반환하면 refresh를 동시에 여러 번 호출하지 않도록 단일 갱신 흐름을 둔다.
+9. refresh 성공 시 access/refresh token 두 값을 함께 교체한다.
+10. 로그아웃 성공 여부와 관계없이 기기에서 두 토큰을 제거한다.
+11. code, verifier, provider token, Bottle Universe token을 Logcat과 오류 리포트에 기록하지 않는다.
 
 Android 앱은 CORS의 적용 대상이 아니지만, 개발 중 웹 화면이나 Expo Web을 함께 사용하면 해당 origin을 인프라 담당자에게 전달해야 한다.
 
@@ -327,6 +338,8 @@ KAKAO_CLIENT_SECRET=<활성화한-경우에만>
 - 같은 provider 계정으로 재로그인해도 사용자 ID가 바뀌지 않는다.
 - 검증된 동일 이메일의 이메일 계정과 소셜 계정이 중복 생성되지 않는다.
 - 이메일이 없는 Kakao 사용자도 앱이 오류 없이 처리한다.
+- 이메일 가입에서 닉네임이 필수이며 대소문자만 다른 중복 닉네임이 거절된다.
+- 소셜 신규 가입 요청은 닉네임을 포함하고 기존 계정 로그인에서는 생략할 수 있다.
 - access token으로 `/v1/auth/me`를 조회할 수 있다.
 - refresh 후 기존 refresh token은 401, 새 refresh token은 정상 동작한다.
 - logout 후 사용한 refresh token은 401을 반환한다.

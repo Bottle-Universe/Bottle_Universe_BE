@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import secrets
+import unicodedata
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -13,10 +15,18 @@ from .config import AuthSettings
 
 password_hash = PasswordHash.recommended()
 DUMMY_HASH = password_hash.hash("not-a-real-password")
+NICKNAME_PATTERN = re.compile(r"^[A-Za-z0-9_가-힣]{2,20}$")
 
 
 def normalize_email(email: str) -> str:
     return email.strip().lower()
+
+
+def normalize_nickname(nickname: str) -> tuple[str, str]:
+    value = unicodedata.normalize("NFKC", nickname).strip()
+    if not NICKNAME_PATTERN.fullmatch(value):
+        raise ValueError("nickname must be 2-20 Korean/English letters, numbers, or underscores")
+    return value, value.casefold()
 
 
 def hash_password(password: str) -> str:

@@ -7,7 +7,7 @@
 
 ## 1. 현재 결론
 
-1단계인 백엔드 저장소 분리와 인증 기반 구현은 완료됐다. 이메일 가입·인증·로그인, Google·Kakao 로그인/가입, access/refresh token, 로그아웃과 사용자 조회가 구현되어 있다. Google과 Kakao 모두 로컬 실계정 로그인에 성공했다.
+1단계인 백엔드 저장소 분리와 인증 기반 구현은 완료됐다. 이메일 가입·인증·로그인, Google·Kakao 로그인/가입, 고유 닉네임, access/refresh token, 로그아웃과 사용자 조회가 구현되어 있다. Google과 Kakao 모두 로컬 실계정 로그인에 성공했다.
 
 전체 서비스는 아직 배포 가능한 상태가 아니다. 현재 PostgreSQL에는 인증 테이블만 있고 상품 데이터는 CSV 기반 인메모리 구조에 남아 있다. 저장소에 원본 상품 CSV가 없어 `/health`는 `degraded`, 상품 조회와 스캔 API는 `503 catalog_unavailable` 상태다. AI API 키가 없는 현재 로컬 환경에서는 이미지 인식·웹 검색·향미 벡터화가 Stub으로 동작하며, 저장된 향미 모델은 선택 의존성 부족으로 로드되지 않는다.
 
@@ -39,7 +39,7 @@ flowchart LR
 | 로컬 DB | Colima의 `pgvector/pgvector:pg16` 컨테이너 |
 | 로컬 DB 포트 | 호스트 `5433` → 컨테이너 `5432` |
 | API 문서 | Swagger `/docs`, OpenAPI `/openapi.json` |
-| 테스트 | Pytest, 현재 3개 통과 |
+| 테스트 | Pytest, 현재 4개 통과 |
 | CI | GitHub Actions에서 PostgreSQL 16 서비스, 테스트와 Alembic 실행 |
 | 운영 서버 | 미배포 |
 
@@ -65,6 +65,8 @@ flowchart LR
 | 이메일 로그인 | `POST /v1/auth/email/login` | 완료 |
 
 - 비밀번호는 Argon2로 해시한다.
+- 이메일 가입은 2~20자의 고유 닉네임을 필수로 받는다.
+- 닉네임은 한글·영문·숫자·밑줄만 허용하며 NFKC 정규화와 영문 대소문자 무시 기준으로 중복을 막는다.
 - 이메일은 공백 제거와 소문자 변환 후 저장한다.
 - 인증 토큰은 원문 대신 SHA-256 digest를 저장한다.
 - 인증 토큰 유효기간은 24시간이다.
@@ -88,6 +90,8 @@ flowchart LR
 
 세부 계약은 `docs/social-login-api.md`를 기준으로 한다.
 
+소셜 신규 가입 요청은 provider 표시 이름과 별개로 커뮤니티 식별자인 `nickname`을 함께 받는다. 기존 소셜 계정 로그인 요청에서는 닉네임을 생략할 수 있다.
+
 ### 3.4 Bottle Universe 토큰
 
 | 항목 | 현재 정책 |
@@ -108,11 +112,11 @@ flowchart LR
 
 ### 3.5 인증 데이터 모델
 
-Alembic revision `0001_auth`가 다음 테이블을 생성한다.
+배포 전이므로 Alembic revision `0001_auth`가 인증 테이블과 사용자 닉네임 컬럼·고유 인덱스를 함께 생성한다.
 
 | 테이블 | 목적 |
 |---|---|
-| `users` | 이메일, 비밀번호 hash, 표시 이름, 인증/활성 상태 |
+| `users` | 이메일, 비밀번호 hash, 표시 이름, 고유 닉네임, 인증/활성 상태 |
 | `social_accounts` | provider와 provider 사용자 ID를 내부 사용자에 연결 |
 | `email_verifications` | 이메일 인증 token digest, 만료·사용 시각 |
 | `refresh_sessions` | Refresh Token digest, 만료·폐기·교체 관계 |

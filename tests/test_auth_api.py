@@ -40,6 +40,7 @@ def test_email_signup_verify_login_refresh_and_logout(monkeypatch):
         signup = client.post("/v1/auth/email/signup", json={
             "email": "Explorer@Example.com",
             "password": "correct-horse-battery-staple",
+            "nickname": "BottleExplorer",
             "display_name": "Explorer",
         })
         assert signup.status_code == 202
@@ -56,6 +57,7 @@ def test_email_signup_verify_login_refresh_and_logout(monkeypatch):
         assert verified.status_code == 200
         first = verified.json()
         assert first["user"]["email"] == "explorer@example.com"
+        assert first["user"]["nickname"] == "BottleExplorer"
         assert first["user"]["is_email_verified"] is True
 
         me = client.get("/v1/auth/me", headers={"Authorization": f"Bearer {first['access_token']}"})
@@ -89,11 +91,16 @@ def test_google_signup_is_idempotent(monkeypatch):
     monkeypatch.setattr("bottleuniverse.auth.router.exchange_google", lambda *args: profile)
 
     with TestClient(app) as client:
-        first = client.post("/v1/auth/oauth/google", json={"code": "code-1", "redirect_uri": "bottle://oauth"})
+        first = client.post("/v1/auth/oauth/google", json={
+            "code": "code-1",
+            "redirect_uri": "bottle://oauth",
+            "nickname": "GoogleFriend",
+        })
         second = client.post("/v1/auth/oauth/google", json={"code": "code-2", "redirect_uri": "bottle://oauth"})
         assert first.status_code == 200
         assert second.status_code == 200
         assert first.json()["user"]["id"] == second.json()["user"]["id"]
+        assert first.json()["user"]["nickname"] == "GoogleFriend"
         with TestingSession() as db:
             assert db.query(User).count() == 1
 
@@ -109,7 +116,63 @@ def test_kakao_signup_without_email(monkeypatch):
     monkeypatch.setattr("bottleuniverse.auth.router.exchange_kakao", lambda *args: profile)
 
     with TestClient(app) as client:
-        response = client.post("/v1/auth/oauth/kakao", json={"code": "code-1", "redirect_uri": "bottle://oauth"})
+        missing = client.post("/v1/auth/oauth/kakao", json={
+            "code": "code-without-nickname",
+            "redirect_uri": "bottle://oauth",
+        })
+        assert missing.status_code == 422
+        assert missing.json()["detail"]["code"] == "nickname_required"
+
+        response = client.post("/v1/auth/oauth/kakao", json={
+            "code": "code-1",
+            "redirect_uri": "bottle://oauth",
+            "nickname": "Kakao_친구",
+        })
         assert response.status_code == 200
         assert response.json()["user"]["email"] is None
         assert response.json()["user"]["display_name"] == "Kakao Explorer"
+        assert response.json()["user"]["nickname"] == "Kakao_친구"
+
+
+def test_nickname_is_unique_after_normalization(monkeypatch):
+    sent: list[str] = []
+    monkeypatch.setattr("bottleuniverse.auth.router.send_verification_email", lambda email, token, settings: sent.append(token))
+    monkeypatch.setattr("bottleuniverse.auth.router.exchange_kakao", lambda *args: SocialProfile(
+        provider="kakao",
+        subject="nickname-conflict-user",
+        email=None,
+        email_verified=False,
+        display_name="Nickname Conflict",
+    ))
+
+    with TestClient(app) as client:
+        first = client.post("/v1/auth/email/signup", json={
+            "email": "first@example.com",
+            "password": "correct-horse-battery-staple",
+            "nickname": "Universe_1",
+        })
+        assert first.status_code == 202
+
+        duplicate = client.post("/v1/auth/email/signup", json={
+            "email": "second@example.com",
+            "password": "correct-horse-battery-staple",
+            "nickname": "universe_1",
+        })
+        assert duplicate.status_code == 409
+        assert duplicate.json()["detail"]["code"] == "nickname_already_taken"
+
+        social_duplicate = client.post("/v1/auth/oauth/kakao", json={
+            "code": "social-code",
+            "redirect_uri": "bottle://oauth",
+            "nickname": "UNIVERSE_1",
+        })
+        assert social_duplicate.status_code == 409
+        assert social_duplicate.json()["detail"]["code"] == "nickname_already_taken"
+
+        invalid = client.post("/v1/auth/email/signup", json={
+            "email": "third@example.com",
+            "password": "correct-horse-battery-staple",
+            "nickname": "공백 닉네임",
+        })
+        assert invalid.status_code == 422
+        assert invalid.json()["detail"]["code"] == "invalid_nickname"

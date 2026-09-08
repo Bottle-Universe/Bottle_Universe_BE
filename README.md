@@ -37,6 +37,8 @@ uvicorn bottleuniverse.api:app --reload
 | POST | `/v1/auth/logout` | refresh session 폐기 |
 | GET | `/v1/auth/me` | 현재 사용자 조회 |
 
+이메일 가입과 소셜 신규 가입은 2~20자의 고유 닉네임을 받습니다. 닉네임에는 한글, 영문, 숫자, 밑줄을 사용할 수 있으며 유니코드 정규화와 영문 대소문자 무시 기준으로 중복을 막습니다. 기존 소셜 사용자의 로그인 요청에서는 닉네임을 생략할 수 있습니다.
+
 비밀번호는 Argon2로 해시합니다. 이메일 인증 토큰과 refresh token은 원문을 저장하지 않고 SHA-256 digest만 저장합니다. access token은 15분 JWT이고 refresh token은 기본 30일이며 사용할 때마다 교체됩니다.
 
 소셜 로그인에서 앱은 provider의 authorization code, 등록한 `redirect_uri`, PKCE를 썼다면 `code_verifier`를 서버에 전달합니다. 서버가 provider secret으로 코드를 교환하고 사용자 프로필을 확인합니다. Google과 Kakao 개발자 콘솔의 redirect URI는 앱이 실제로 보내는 값과 완전히 같아야 합니다.

@@ -21,6 +21,8 @@ class User(Base):
     email: Mapped[Optional[str]] = mapped_column(String(320), unique=True, nullable=True, index=True)
     password_hash: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     display_name: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    nickname: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    nickname_key: Mapped[str] = mapped_column(String(20), unique=True, nullable=False, index=True)
     is_email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, nullable=False)

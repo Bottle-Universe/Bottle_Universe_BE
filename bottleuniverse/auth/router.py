@@ -11,7 +11,17 @@ from .config import AuthSettings, get_auth_settings
 from .mailer import send_verification_email
 from .models import User
 from .providers import OAuthExchangeError, exchange_google, exchange_kakao
-from .schemas import EmailLoginIn, EmailSignupIn, MessageOut, OAuthCodeIn, RefreshIn, ResendVerificationIn, TokenOut, UserOut, VerifyEmailIn
+from .schemas import (
+    EmailLoginIn,
+    EmailSignupIn,
+    MessageOut,
+    OAuthCodeIn,
+    RefreshIn,
+    ResendVerificationIn,
+    TokenOut,
+    UserOut,
+    VerifyEmailIn,
+)
 from .security import decode_access_token
 from .service import (
     AuthError,
@@ -59,7 +69,7 @@ def current_user(
 @router.post("/email/signup", response_model=MessageOut, status_code=202)
 def email_signup(body: EmailSignupIn, db: Session = Depends(get_db), settings: AuthSettings = Depends(get_auth_settings)):
     try:
-        _, token = register_email(db, str(body.email), body.password, body.display_name)
+        _, token = register_email(db, str(body.email), body.password, body.nickname, body.display_name)
         send_verification_email(str(body.email), token, settings)
     except AuthError as exc:
         _raise_auth(exc)
@@ -95,7 +105,7 @@ def _social(provider: str, body: OAuthCodeIn, db: Session, settings: AuthSetting
         profile = (exchange_google if provider == "google" else exchange_kakao)(
             body.code, body.redirect_uri, body.code_verifier, settings
         )
-        return _tokens(issue_tokens(db, authenticate_social(db, profile), settings))
+        return _tokens(issue_tokens(db, authenticate_social(db, profile, body.nickname), settings))
     except OAuthExchangeError as exc:
         raise HTTPException(status_code=401, detail={"code": "oauth_exchange_failed", "message": str(exc)})
     except AuthError as exc:

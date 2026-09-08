@@ -10,7 +10,15 @@ from sqlalchemy.orm import Session
 from .config import AuthSettings
 from .models import EmailVerification, RefreshSession, SocialAccount, User
 from .providers import SocialProfile
-from .security import access_token, hash_password, normalize_email, opaque_token, token_digest, verify_password
+from .security import (
+    access_token,
+    hash_password,
+    normalize_email,
+    normalize_nickname,
+    opaque_token,
+    token_digest,
+    verify_password,
+)
 
 
 class AuthError(RuntimeError):
@@ -24,17 +32,41 @@ def _aware(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
 
-def register_email(db: Session, email: str, password: str, display_name: Optional[str]) -> tuple[User, str]:
+def _nickname_parts(nickname: str) -> tuple[str, str]:
+    try:
+        return normalize_nickname(nickname)
+    except ValueError as exc:
+        raise AuthError("invalid_nickname", 422) from exc
+
+
+def register_email(
+    db: Session,
+    email: str,
+    password: str,
+    nickname: str,
+    display_name: Optional[str],
+) -> tuple[User, str]:
     normalized = normalize_email(email)
+    nickname_value, nickname_key = _nickname_parts(nickname)
     existing = db.scalar(select(User).where(User.email == normalized))
     if existing:
         raise AuthError("email_already_registered", 409)
-    user = User(email=normalized, password_hash=hash_password(password), display_name=display_name)
+    if db.scalar(select(User.id).where(User.nickname_key == nickname_key)):
+        raise AuthError("nickname_already_taken", 409)
+    user = User(
+        email=normalized,
+        password_hash=hash_password(password),
+        display_name=display_name,
+        nickname=nickname_value,
+        nickname_key=nickname_key,
+    )
     db.add(user)
     try:
         db.flush()
     except IntegrityError as exc:
         db.rollback()
+        if db.scalar(select(User.id).where(User.nickname_key == nickname_key)):
+            raise AuthError("nickname_already_taken", 409) from exc
         raise AuthError("email_already_registered", 409) from exc
     raw_token = opaque_token()
     db.add(EmailVerification(
@@ -90,7 +122,7 @@ def authenticate_email(db: Session, email: str, password: str) -> User:
     return user
 
 
-def authenticate_social(db: Session, profile: SocialProfile) -> User:
+def authenticate_social(db: Session, profile: SocialProfile, nickname: Optional[str] = None) -> User:
     social = db.scalar(select(SocialAccount).where(
         SocialAccount.provider == profile.provider,
         SocialAccount.provider_subject == profile.subject,
@@ -104,35 +136,45 @@ def authenticate_social(db: Session, profile: SocialProfile) -> User:
     provider_email = normalize_email(profile.email) if profile.email else None
     trusted_email = provider_email if profile.email_verified else None
     user = db.scalar(select(User).where(User.email == trusted_email)) if trusted_email else None
+    nickname_key = None
     if not user:
+        if not nickname:
+            raise AuthError("nickname_required", 422)
+        nickname_value, nickname_key = _nickname_parts(nickname)
+        if db.scalar(select(User.id).where(User.nickname_key == nickname_key)):
+            raise AuthError("nickname_already_taken", 409)
         user = User(
             email=trusted_email,
             display_name=profile.display_name,
+            nickname=nickname_value,
+            nickname_key=nickname_key,
             is_email_verified=bool(trusted_email),
         )
         db.add(user)
-        db.flush()
     else:
         user.is_email_verified = True
         if not user.display_name and profile.display_name:
             user.display_name = profile.display_name
-    db.add(SocialAccount(
-        user_id=user.id,
-        provider=profile.provider,
-        provider_subject=profile.subject,
-        email=provider_email,
-    ))
     try:
+        db.flush()
+        db.add(SocialAccount(
+            user_id=user.id,
+            provider=profile.provider,
+            provider_subject=profile.subject,
+            email=provider_email,
+        ))
         db.commit()
         return user
-    except IntegrityError:
+    except IntegrityError as exc:
         db.rollback()
+        if nickname_key and db.scalar(select(User.id).where(User.nickname_key == nickname_key)):
+            raise AuthError("nickname_already_taken", 409) from exc
         social = db.scalar(select(SocialAccount).where(
             SocialAccount.provider == profile.provider,
             SocialAccount.provider_subject == profile.subject,
         ))
         if not social:
-            raise AuthError("social_account_conflict", 409)
+            raise AuthError("social_account_conflict", 409) from exc
         existing = db.get(User, social.user_id)
         if not existing:
             raise AuthError("user_unavailable", 403)

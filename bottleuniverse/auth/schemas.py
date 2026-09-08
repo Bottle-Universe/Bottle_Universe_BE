@@ -5,6 +5,7 @@ from typing import Optional
 class EmailSignupIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=10, max_length=128)
+    nickname: str = Field(min_length=2, max_length=20)
     display_name: Optional[str] = Field(default=None, min_length=1, max_length=100)
 
 
@@ -31,6 +32,7 @@ class OAuthCodeIn(BaseModel):
             "example": {
                 "code": "authorization-code-from-provider",
                 "redirect_uri": "http://localhost:8000/docs",
+                "nickname": "BottleFriend",
             }
         }
     )
@@ -38,12 +40,14 @@ class OAuthCodeIn(BaseModel):
     code: str = Field(min_length=2, max_length=4096)
     redirect_uri: str = Field(min_length=3, max_length=2048)
     code_verifier: Optional[str] = Field(default=None, max_length=256)
+    nickname: Optional[str] = Field(default=None, min_length=2, max_length=20)
 
 
 class UserOut(BaseModel):
     id: str
     email: Optional[str]
     display_name: Optional[str]
+    nickname: str
     is_email_verified: bool
 
 

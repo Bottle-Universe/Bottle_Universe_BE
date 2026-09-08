@@ -14,6 +14,8 @@ def upgrade() -> None:
         sa.Column("email", sa.String(320), nullable=True),
         sa.Column("password_hash", sa.String(255), nullable=True),
         sa.Column("display_name", sa.String(100), nullable=True),
+        sa.Column("nickname", sa.String(20), nullable=False),
+        sa.Column("nickname_key", sa.String(20), nullable=False),
         sa.Column("is_email_verified", sa.Boolean(), nullable=False),
         sa.Column("is_active", sa.Boolean(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
@@ -21,6 +23,8 @@ def upgrade() -> None:
         sa.UniqueConstraint("email"),
     )
     op.create_index("ix_users_email", "users", ["email"])
+    op.create_index("ix_users_nickname", "users", ["nickname"])
+    op.create_index("ix_users_nickname_key", "users", ["nickname_key"], unique=True)
     op.create_table("social_accounts",
         sa.Column("id", sa.String(36), primary_key=True),
         sa.Column("user_id", sa.String(36), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
