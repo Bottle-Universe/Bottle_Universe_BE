@@ -52,3 +52,71 @@ pytest
 ```
 
 테스트는 SQLite 격리 DB와 가짜 소셜 프로필을 사용하므로 실제 메일·Google·Kakao 호출을 만들지 않습니다.
+
+## 개발 컨벤션
+
+### 브랜치와 Pull Request
+
+- `main`은 실행 가능한 상태를 유지하고 기능 작업은 별도 브랜치에서 진행합니다.
+- 브랜치 이름은 `<type>/<짧은-설명>` 형식을 사용합니다.
+  - 예: `feat/product-search`, `fix/refresh-rotation`, `docs/oauth-guide`
+- 하나의 PR에는 하나의 목적만 담고, API 변경과 무관한 대규모 정리를 섞지 않습니다.
+- PR 설명에는 변경 이유, 주요 동작, API·DB·환경변수 영향, 검증 결과를 기록합니다.
+- API 요청·응답이 바뀌면 관련 Markdown 명세와 Swagger schema를 같은 PR에서 수정합니다.
+- DB schema가 바뀌면 SQLAlchemy model과 Alembic migration을 같은 PR에 포함합니다.
+
+### 커밋
+
+커밋 메시지는 `<type>: <영문 요약>` 형식을 사용합니다. 요약은 명령형 현재시제로 작성하고 마침표를 붙이지 않습니다.
+
+| type | 용도 | 예시 |
+|---|---|---|
+| `feat` | 사용자에게 보이는 기능 추가 | `feat: require unique nickname on signup` |
+| `fix` | 버그 수정 | `fix: reject reused refresh tokens` |
+| `refactor` | 외부 동작을 바꾸지 않는 구조 개선 | `refactor: extract product repository` |
+| `test` | 테스트 추가·수정 | `test: cover social account linking` |
+| `docs` | 문서만 변경 | `docs: describe OAuth callback flow` |
+| `chore` | 설정, 의존성, 개발 도구 작업 | `chore: update Python dependencies` |
+| `ci` | CI workflow 변경 | `ci: run migrations on PostgreSQL` |
+
+- 논리적으로 독립된 변경은 별도 커밋으로 나눕니다.
+- 테스트가 깨진 중간 상태, Secret, 개인 `.env`, 실제 OAuth code와 token은 커밋하지 않습니다.
+- 이미 공유되거나 배포된 migration 파일은 수정하지 않고 새 revision을 추가합니다.
+
+### Python 코드
+
+- Python 3.9 이상과 타입 힌트를 기준으로 작성합니다.
+- 들여쓰기는 공백 4칸, 함수·변수·모듈은 `snake_case`, 클래스는 `PascalCase`, 상수는 `UPPER_SNAKE_CASE`를 사용합니다.
+- router는 HTTP 입력·출력, service는 업무 규칙, repository는 DB 접근, adapter는 외부 서비스 연동을 담당합니다.
+- 광범위한 `except Exception`은 외부 API fallback 경계에서만 사용하고 내부 오류를 조용히 숨기지 않습니다.
+- 로그에는 비밀번호, Secret, authorization code, access/refresh token과 이미지 원문을 남기지 않습니다.
+
+### API
+
+- 새 공개 API는 `/v1` 아래에 추가하고 JSON 필드는 `snake_case`를 사용합니다.
+- 인증이 필요한 API는 `Authorization: Bearer <access_token>`을 사용합니다.
+- 업무 오류는 가능한 한 `{"detail": {"code": "stable_error_code"}}` 형식을 유지합니다.
+- HTTP status는 성공 `200/201/202`, 입력 오류 `400/422`, 인증 `401`, 권한 `403`, 충돌 `409`, 일시적 서비스 불가 `503`을 사용합니다.
+- 기존 요청·응답 필드를 변경하거나 제거할 때는 프론트 담당자와 계약을 먼저 갱신합니다.
+
+### 데이터베이스와 환경변수
+
+- DB 변경은 Alembic으로만 관리하고 운영 DB에서 수동 DDL을 실행하지 않습니다.
+- migration은 빈 DB의 `upgrade head`와 기존 revision에서의 upgrade를 모두 검증합니다.
+- 설정은 환경변수로 주입하고 `.env.example`에는 변수 이름과 안전한 예시만 기록합니다.
+- Client Secret, JWT Secret, DB 비밀번호와 운영 키는 배포 환경의 Secret Manager에 저장합니다.
+
+### 완료 기준
+
+변경을 완료하기 전에 다음을 확인합니다.
+
+```bash
+git diff --check
+.venv/bin/pytest -q
+.venv/bin/alembic upgrade head
+```
+
+- 새 동작을 검증하는 의미 있는 테스트가 통과해야 합니다.
+- migration과 OpenAPI 문서가 실제 코드와 일치해야 합니다.
+- `git status`에 의도하지 않은 파일이나 비밀값이 없어야 합니다.
+- 사용자 또는 프론트에 영향을 주는 변경은 관련 문서에 반영해야 합니다.
