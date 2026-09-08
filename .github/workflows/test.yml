@@ -8,6 +8,22 @@ on:
 jobs:
   python:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: bottle_universe
+          POSTGRES_USER: bottle
+          POSTGRES_PASSWORD: bottle
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bottle -d bottle_universe"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://bottle:bottle@localhost:5432/bottle_universe
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -16,4 +32,4 @@ jobs:
           cache: pip
       - run: pip install -e '.[dev]'
       - run: pytest -q
-      - run: alembic upgrade head --sql > /tmp/migration.sql
+      - run: alembic upgrade head
