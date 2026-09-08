@@ -2,6 +2,11 @@
 
 Bottle Universe의 FastAPI 백엔드입니다. 기존 라벨 인식·상품 매칭·향미 기능과 회원 인증 API를 포함합니다.
 
+## 문서
+
+- [백엔드 현황 및 구현 로드맵](docs/backend-status-and-roadmap.md)
+- [소셜 로그인 연동 명세](docs/social-login-api.md)
+
 ## 로컬 실행
 
 Python 3.9 이상과 Docker가 필요합니다.
