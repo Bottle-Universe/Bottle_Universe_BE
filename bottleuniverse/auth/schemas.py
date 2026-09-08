@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from typing import Optional
 
 
@@ -26,6 +26,15 @@ class RefreshIn(BaseModel):
 
 
 class OAuthCodeIn(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "code": "authorization-code-from-provider",
+                "redirect_uri": "http://localhost:8000/docs",
+            }
+        }
+    )
+
     code: str = Field(min_length=2, max_length=4096)
     redirect_uri: str = Field(min_length=3, max_length=2048)
     code_verifier: Optional[str] = Field(default=None, max_length=256)
