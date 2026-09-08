@@ -1,0 +1,7 @@
+api.YOUR-DOMAIN.example {
+    reverse_proxy app:8000 {
+        transport http {
+            read_timeout 60s
+        }
+    }
+}
