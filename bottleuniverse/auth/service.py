@@ -94,7 +94,7 @@ def verify_email(db: Session, raw_token: str) -> User:
 
 def renew_email_verification(db: Session, email: str) -> Optional[str]:
     user = db.scalar(select(User).where(User.email == normalize_email(email)))
-    if not user or user.is_email_verified or not user.password_hash:
+    if not user or not user.is_active or user.is_email_verified or not user.password_hash:
         return None
     now = datetime.now(timezone.utc)
     db.execute(update(EmailVerification).where(
@@ -152,6 +152,8 @@ def authenticate_social(db: Session, profile: SocialProfile, nickname: Optional[
         )
         db.add(user)
     else:
+        if not user.is_active:
+            raise AuthError("user_unavailable", 403)
         user.is_email_verified = True
         if not user.display_name and profile.display_name:
             user.display_name = profile.display_name
@@ -176,12 +178,14 @@ def authenticate_social(db: Session, profile: SocialProfile, nickname: Optional[
         if not social:
             raise AuthError("social_account_conflict", 409) from exc
         existing = db.get(User, social.user_id)
-        if not existing:
+        if not existing or not existing.is_active:
             raise AuthError("user_unavailable", 403)
         return existing
 
 
 def issue_tokens(db: Session, user: User, settings: AuthSettings) -> dict:
+    if not user.is_active:
+        raise AuthError("user_unavailable", 403)
     access, expires_in = access_token(user.id, settings)
     raw_refresh = opaque_token()
     db.add(RefreshSession(

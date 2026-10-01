@@ -17,7 +17,6 @@ from typing import Any, Optional
 
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from .models import LabelExtraction
@@ -26,6 +25,8 @@ from .extractor import default_extractor
 from .enricher import default_enricher
 from .flavor import default_flavor_service
 from .auth.router import router as auth_router
+from .auth.config import get_auth_settings
+from .errors import ERROR_RESPONSES, register_error_handlers
 
 state: dict[str, Any] = {}
 
@@ -51,12 +52,18 @@ async def lifespan(app: FastAPI):
     state.clear()
 
 
-app = FastAPI(title="바틀 유니버스 API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="바틀 유니버스 API", version="0.2.0", lifespan=lifespan, responses=ERROR_RESPONSES)
+cors_origins = tuple(get_auth_settings().allowed_cors_origins())
+register_error_handlers(app, cors_origins=cors_origins)
 app.include_router(auth_router)
 
 # 프론트(로컬 개발 서버 등)에서 호출 가능하도록 CORS 허용
 app.add_middleware(
-    CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 
 
 # ── 요청/응답 스키마 ─────────────────────────────────────────────────────
@@ -189,9 +196,7 @@ def flavor_position(body: FlavorPositionIn):
     """
     flv = state["flavor"]
     if not flv.embedder.is_fitted:
-        return JSONResponse(status_code=409, content={
-            "error": "flavor_space_not_built",
-            "hint": "향미 좌표계가 아직 학습되지 않았습니다. 코퍼스로 build 후 사용하세요."})
+        raise HTTPException(status_code=409, detail={"code": "flavor_space_not_built"})
     if not (body.text or body.scores):
-        return JSONResponse(status_code=400, content={"error": "text_or_scores_required"})
+        raise HTTPException(status_code=400, detail={"code": "text_or_scores_required"})
     return flv.position(text=body.text, scores=body.scores, category=body.category)

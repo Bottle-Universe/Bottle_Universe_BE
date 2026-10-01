@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from .config import AuthSettings, get_auth_settings
-from .mailer import send_verification_email
+from .mailer import EmailDeliveryError, send_verification_email
 from .models import User
 from .providers import OAuthExchangeError, exchange_google, exchange_kakao
 from .schemas import (
@@ -61,8 +61,10 @@ def current_user(
     except jwt.PyJWTError:
         raise HTTPException(status_code=401, detail={"code": "invalid_access_token"})
     user = db.get(User, user_id)
-    if not user or not user.is_active:
+    if not user:
         raise HTTPException(status_code=401, detail={"code": "invalid_access_token"})
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail={"code": "user_unavailable"})
     return user
 
 
@@ -73,6 +75,8 @@ def email_signup(body: EmailSignupIn, db: Session = Depends(get_db), settings: A
         send_verification_email(str(body.email), token, settings)
     except AuthError as exc:
         _raise_auth(exc)
+    except EmailDeliveryError:
+        raise HTTPException(status_code=503, detail={"code": "email_delivery_failed"})
     return MessageOut(message="verification_email_sent")
 
 
@@ -80,7 +84,10 @@ def email_signup(body: EmailSignupIn, db: Session = Depends(get_db), settings: A
 def resend_verification(body: ResendVerificationIn, db: Session = Depends(get_db), settings: AuthSettings = Depends(get_auth_settings)):
     token = renew_email_verification(db, str(body.email))
     if token:
-        send_verification_email(str(body.email), token, settings)
+        try:
+            send_verification_email(str(body.email), token, settings)
+        except EmailDeliveryError:
+            raise HTTPException(status_code=503, detail={"code": "email_delivery_failed"})
     return MessageOut(message="verification_email_sent_if_eligible")
 
 
@@ -101,13 +108,15 @@ def email_login(body: EmailLoginIn, db: Session = Depends(get_db), settings: Aut
 
 
 def _social(provider: str, body: OAuthCodeIn, db: Session, settings: AuthSettings) -> TokenOut:
+    if body.redirect_uri not in settings.redirect_uris_for(provider):
+        raise HTTPException(status_code=400, detail={"code": "invalid_redirect_uri"})
     try:
         profile = (exchange_google if provider == "google" else exchange_kakao)(
             body.code, body.redirect_uri, body.code_verifier, settings
         )
         return _tokens(issue_tokens(db, authenticate_social(db, profile, body.nickname), settings))
-    except OAuthExchangeError as exc:
-        raise HTTPException(status_code=401, detail={"code": "oauth_exchange_failed", "message": str(exc)})
+    except OAuthExchangeError:
+        raise HTTPException(status_code=401, detail={"code": "oauth_exchange_failed"})
     except AuthError as exc:
         _raise_auth(exc)
 
