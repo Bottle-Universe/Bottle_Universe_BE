@@ -1,13 +1,17 @@
 # Bottle Universe 백엔드 현황 및 구현 로드맵
 
-- 기준일: 2026-09-09
+- 인증 구현 갱신일: 2026-10-01 (상품·AI·향미 현황은 2026-09-09 점검 기준)
 - 저장소: `Bottle-Universe/Bottle_Universe_BE`
 - 담당 범위: 백엔드 API, 데이터베이스, 인증, AI 연동, 배포 기반
-- 참고 문서: `bottle_universe_blueprint.md`, `docs/social-login-api.md`
+- 참고 문서: `bottle_universe_blueprint.md`, `docs/social-login-api.md`, `docs/email-auth-api.md`
 
 ## 1. 현재 결론
 
 1단계인 백엔드 저장소 분리와 인증 기반 구현은 완료됐다. 이메일 가입·인증·로그인, Google·Kakao 로그인/가입, 고유 닉네임, access/refresh token, 로그아웃과 사용자 조회가 구현되어 있다. Google과 Kakao 모두 로컬 실계정 로그인에 성공했다.
+
+2026-10-01에는 프론트 연동을 위한 인증 계약 v0.2를 반영했다. 비활성 계정의 소셜 이메일 연결을 차단하고, 오류 envelope, provider별 redirect URI/CORS 허용 목록, 설정 가능한 이메일 인증 링크와 SMTP 실패 응답을 구현했다. Android OAuth는 HTTPS App Link로 앱이 code를 받고 `state`를 검증한 뒤 기존 POST API를 호출하는 구조다. 이전 실계정 성공과 별도로 새 Expo Web/Android 흐름 및 실제 PKCE는 설정 완료 후 다시 검증한다.
+
+당장 프론트 연동을 진행하려면 개발용 `http://localhost:8081/oauth/{google,kakao}/callback`을 각 provider 콘솔에 등록하고 서버를 기동해야 한다. 백엔드 허용 목록은 반영되어 있지만 콘솔 등록은 프론트 문서상 대기이며 현재 완료 여부를 직접 확인하지 않았다. 상세 순서와 담당자는 [인증 연동 체크리스트](auth-integration-checklist.md)에 정리했다.
 
 전체 서비스는 아직 배포 가능한 상태가 아니다. 현재 PostgreSQL에는 인증 테이블만 있고 상품 데이터는 CSV 기반 인메모리 구조에 남아 있다. 저장소에 원본 상품 CSV가 없어 `/health`는 `degraded`, 상품 조회와 스캔 API는 `503 catalog_unavailable` 상태다. AI API 키가 없는 현재 로컬 환경에서는 이미지 인식·웹 검색·향미 벡터화가 Stub으로 동작하며, 저장된 향미 모델은 선택 의존성 부족으로 로드되지 않는다.
 
@@ -39,7 +43,7 @@ flowchart LR
 | 로컬 DB | Colima의 `pgvector/pgvector:pg16` 컨테이너 |
 | 로컬 DB 포트 | 호스트 `5433` → 컨테이너 `5432` |
 | API 문서 | Swagger `/docs`, OpenAPI `/openapi.json` |
-| 테스트 | Pytest, 현재 4개 통과 |
+| 테스트 | Pytest 43개 통과. 격리 SQLite·가짜 provider/SMTP 기반 |
 | CI | GitHub Actions에서 PostgreSQL 16 서비스, 테스트와 Alembic 실행 |
 | 운영 서버 | 미배포 |
 
@@ -72,6 +76,9 @@ flowchart LR
 - 인증 토큰 유효기간은 24시간이다.
 - 인증 전 이메일 로그인은 `403 email_not_verified`로 차단한다.
 - 로컬 메일 backend는 console이며 운영 SMTP는 아직 연결하지 않았다.
+- 링크는 `EMAIL_VERIFICATION_URL`로 설정한다. 개발 기본값은 `bottleuniverse://verify`, 운영은 HTTPS App Link다.
+- SMTP 실패는 `503 email_delivery_failed`로 처리하며 계정 생성 후 실패했다면 재발송으로 복구한다.
+- 링크 수신 → token POST → 로그인 응답 계약은 `docs/email-auth-api.md`에 기재했다.
 
 ### 3.3 소셜 로그인
 
@@ -87,6 +94,8 @@ flowchart LR
 1. 같은 provider 사용자 ID가 있으면 기존 계정으로 로그인한다.
 2. provider가 검증한 이메일이 기존 계정과 같으면 기존 계정에 연결한다.
 3. 검증된 이메일이 없으면 이메일이 `null`인 사용자를 만들 수 있다.
+
+모든 소셜 조회·이메일 연결·토큰 발급 경로에서 비활성 계정을 차단한다. 허용 목록 밖의 `redirect_uri`는 provider code 교환 전에 `400 invalid_redirect_uri`로 거절한다. 기존 사용자 요청에 동봉한 닉네임은 스키마 검증 후 무시하고 기존 값을 유지한다.
 
 세부 계약은 `docs/social-login-api.md`를 기준으로 한다.
 
@@ -183,8 +192,14 @@ flowchart LR
 - 짧은 Access Token
 - Refresh Token 회전과 로그아웃 폐기
 - 운영 모드에서 32자 미만 JWT secret 거부
+- 운영 모드에서 알려진 개발 JWT secret, console 메일, custom scheme 메일 링크 거부
 - OAuth provider secret을 백엔드 환경변수로만 사용
 - 인증 실패 시 provider 세부 응답을 클라이언트에 그대로 노출하지 않음
+- provider별 `GOOGLE_REDIRECT_URIS`/`KAKAO_REDIRECT_URIS` exact match 검사
+- `CORS_ALLOWED_ORIGINS` 허용 목록 및 production HTTPS 설정 검증
+- 공통 `{error:{code,message}}` 응답, 요청 검증 오류에서 입력 원문 제거
+- 비활성 계정 로그인·연결·refresh·me 차단 (`403 user_unavailable`)
+- OAuth `state`는 프론트 생성·검증, Android HTTPS App Link callback 계약 확정
 
 ### 운영 전 반드시 보강할 항목
 
@@ -192,14 +207,14 @@ flowchart LR
 |---:|---|---|---|
 | P0 | Refresh Token family 재사용 감지 | 폐기된 이전 토큰이 재사용돼도 후속 세션을 모두 폐기하지 않음 | 토큰 family 전체 폐기 및 재로그인 요구 |
 | P0 | 세션 절대 만료 | 활동 사용자는 30일 만료가 계속 연장됨 | 30일 미사용 만료 + 90일 절대 만료를 초기 정책으로 적용 |
-| P0 | CORS | 모든 origin, method, header 허용 | 운영 웹 origin allowlist 환경변수화 |
+| P0 | 운영 origin/callback 적용 | 허용 목록 구현 완료, 운영 문자열 미정 | 도메인 결정 후 콘솔·프론트·서버 목록 동시 설정 |
 | P0 | Secret 관리 | 로컬 `.env`만 준비됨 | 운영 Secret Manager와 키 회전 절차 구성 |
 | P0 | HTTPS | 로컬 HTTP만 사용 | 운영 전 구간 TLS |
 | P1 | Rate limit | 인증/스캔 API 제한 없음 | 로그인·가입·refresh·AI API별 제한 |
 | P1 | 전체 기기 로그아웃 | 현재 전달한 한 세션만 폐기 | 사용자 전체 세션 폐기 API 추가 |
-| P1 | OAuth state 책임 | 백엔드는 state를 받거나 검증하지 않음 | 프론트 검증 계약 확정 또는 백엔드 callback 방식 도입 |
+| P1 | Android OAuth 실기기 통합 | App Link·프론트 state 검증 계약 확정, 실기기 미검증 | assetlinks와 운영 URI 설정 후 정상/변조 state·PKCE 검증 |
 | P1 | 로그 마스킹 | callback query와 request body가 로그에 남을 수 있음 | code/token/header/query 마스킹 |
-| P1 | 오류 계약 | 인증과 기존 API의 오류 형식이 서로 다름 | 공통 error envelope 적용 |
+| P1 | 오류 계약 프론트 반영 | 백엔드 v0.2 공통 error envelope 적용 완료 | `error.code` 및 `/me`의 비활성 403 처리 통합 검증 |
 
 ## 6. 목표 아키텍처
 
@@ -235,9 +250,9 @@ flowchart LR
 2. Refresh Token family ID, 최초 발급 시각, 절대 만료 컬럼 추가
 3. 폐기 토큰 재사용 시 family 전체 폐기
 4. 모든 기기 로그아웃과 세션 목록/관리 정책 결정
-5. CORS 환경변수화, rate limit, 로그 마스킹
-6. Android 실제 callback URI, PKCE, `state` 검증 계약 확정
-7. 이메일 인증과 provider API를 포함한 통합 테스트 확대
+5. 운영 CORS 목록 적용, rate limit, 로그 마스킹
+6. Android 운영 callback URI·assetlinks 설정 후 PKCE·`state` 실기기 검증
+7. 실제 SMTP 수신과 provider API 통합 검증 (가짜 응답 기반 테스트는 추가 완료)
 
 완료 기준:
 
@@ -380,7 +395,7 @@ flowchart LR
 구현 순서:
 
 1. 운영 API Base URL과 provider callback URI 확정
-2. Google Android/Web OAuth client와 Kakao Android/REST 설정 완료
+2. 현재 브라우저 흐름의 Google Web client/Kakao REST 키와 redirect 설정 완료 (네이티브 SDK 도입 시 Android client/키 해시 별도 검토)
 3. 프론트의 PKCE, `state`, 보안 토큰 저장 검수
 4. 인증, 스캔, 조회, 향미 API의 staging E2E 테스트
 5. 네트워크 오류, code 만료, token 만료, 이메일 미제공 UX 확인
@@ -410,7 +425,7 @@ flowchart LR
 
 - 실제 라벨 이미지 기반 인식 정확도 평가
 - 웹 보강 DB upsert와 출처 관리
-- API 오류 envelope 통일
+- 프론트의 v0.2 오류 envelope 처리 통합 검증
 - 인증·상품·AI 통합 테스트 확대
 - rate limit, 로그 마스킹, 관측 지표
 - 전체 기기 로그아웃
@@ -426,7 +441,7 @@ flowchart LR
 
 ## 9. 테스트 전략
 
-현재 테스트는 인증 흐름 3개만 다룬다. 앞으로는 다음 계층으로 확장한다.
+현재 자동 테스트 43개는 이메일 가입·인증·재발송·로그인, 소셜 신규/기존 사용자, 비활성 계정, refresh/logout, redirect 허용 목록, CORS, 공통 오류·OpenAPI, 운영 설정, SMTP 실패와 PKCE verifier 전달을 다룬다. DB는 SQLite로 격리하고 외부 provider/SMTP 호출은 대체하므로 실제 수신·PKCE·App Link 검증을 대신하지 않는다. 앞으로는 다음 계층으로 확장한다.
 
 | 계층 | 대상 | 원칙 |
 |---|---|---|
@@ -463,12 +478,15 @@ bottleuniverse/
 - 설정은 하나의 typed settings에서 관리한다.
 - 새 기능은 `/v1` 경로를 사용하고 기존 경로 변경은 프론트와 합의 후 호환 기간을 둔다.
 
-## 11. 현재 결정이 필요한 항목
+## 11. 주요 결정과 미정 항목
 
 | 결정 | 선택지 | 제안 |
 |---|---|---|
 | 운영 API/인증 도메인 | 단일 API 도메인 또는 인증 전용 도메인 | MVP는 단일 API 도메인 |
-| Android OAuth callback | App Link 또는 backend callback 후 deep link | 운영 HTTPS App Link 우선 검토 |
+| Android OAuth callback | HTTPS App Link 확정 | 앱이 code/state 수신·검증 후 백엔드 POST. 운영 호스트·URI 미정 |
+| OAuth state 책임 | 프론트 생성·검증 확정 | 백엔드 callback API 추가 없이 기존 요청 유지 |
+| 이메일 인증 링크 | 개발 custom scheme, 운영 HTTPS App Link | 운영 호스트·`/auth/verify-email` 라우팅·intent filter 설정 필요 |
+| API 오류 envelope | v0.2 `{error:{code,message}}` 적용 완료 | 프론트 처리와 통합 검증 |
 | Refresh 세션 정책 | 30일 sliding만 또는 idle+absolute | idle 30일 + absolute 90일 |
 | 메일 서비스 | SMTP, SES, 트랜잭션 메일 SaaS | 배포 환경과 비용 확인 후 선택 |
 | 검색 | PostgreSQL FTS 또는 text embedding | FTS + 기존 rerank부터 시작 |
@@ -478,11 +496,13 @@ bottleuniverse/
 
 ## 12. 바로 착수할 작업 순서
 
+인증 연동은 먼저 변경사항·v0.2 명세 공유 → 개발용 redirect URI 콘솔 등록 → 프론트/백엔드 client ID 대조·서버 기동 → Expo Web E2E를 진행한다. 도메인 개설 전에도 이 경로를 검증할 수 있다. 아래는 그와 함께 진행할 상품·운영 구현 순서다.
+
 1. `0002_products` migration과 작은 fixture를 만든다.
 2. CSV import 명령과 검증 report를 만든다.
 3. Product repository를 추가하고 `/lookup`을 DB 후보조회로 바꾼다.
 4. 동시에 인증의 절대 만료와 token family 재사용 감지를 보강한다.
-5. 운영 도메인, Android 패키지명과 서명 지문을 받아 OAuth callback 계약을 확정한다.
+5. 확정된 패키지명 `com.bottleuniverse.app`과 App Link 구조에 맞춰 운영 도메인·URI·release/Play 서명 지문을 설정한다.
 6. SMTP와 staging Secret을 연결한다.
 7. 이미지 입력 제한과 실제 Claude Vision 테스트를 추가한다.
 8. staging 배포 후 Android E2E로 인증 → 스캔 → 상품 조회를 검증한다.

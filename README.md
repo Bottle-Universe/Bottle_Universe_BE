@@ -6,6 +6,9 @@ Bottle Universe의 FastAPI 백엔드입니다. 기존 라벨 인식·상품 매�
 
 - [백엔드 현황 및 구현 로드맵](docs/backend-status-and-roadmap.md)
 - [소셜 로그인 연동 명세](docs/social-login-api.md)
+- [이메일 가입·인증 명세](docs/email-auth-api.md)
+- [인증 연동 남은 작업 체크리스트](docs/auth-integration-checklist.md)
+- [프론트 전달용 인증 연동 문서 v0.2](docs/frontend-auth-handoff.md)
 
 ## 로컬 실행
 
@@ -43,7 +46,11 @@ uvicorn bottleuniverse.api:app --reload
 
 소셜 로그인에서 앱은 provider의 authorization code, 등록한 `redirect_uri`, PKCE를 썼다면 `code_verifier`를 서버에 전달합니다. 서버가 provider secret으로 코드를 교환하고 사용자 프로필을 확인합니다. Google과 Kakao 개발자 콘솔의 redirect URI는 앱이 실제로 보내는 값과 완전히 같아야 합니다.
 
-로컬에서는 `EMAIL_BACKEND=console`이므로 인증 URL이 서버 로그에 출력됩니다. 운영 환경은 `EMAIL_BACKEND=smtp`와 SMTP 환경변수를 설정해야 합니다. 운영 환경에서는 32자 이상의 무작위 `JWT_SECRET`을 사용해야 합니다.
+기존 소셜 사용자가 닉네임을 동봉해도 기존 닉네임을 유지합니다. 비활성 계정은 소셜 이메일 연결, 로그인, 갱신과 사용자 조회에서 차단합니다. v0.2부터 오류 본문은 `{"error":{"code":"stable_error_code","message":"..."}}`로 통일했습니다. 요청 검증 오류는 입력 원문을 포함하지 않습니다.
+
+로컬에서는 `EMAIL_BACKEND=console`이므로 인증 URL이 서버 로그에 출력됩니다. 개발 기본 링크는 `bottleuniverse://verify?token=...`이고, Android 앱이 토큰을 받아 `/v1/auth/email/verify`에 POST합니다. 메일 링크는 `EMAIL_VERIFICATION_URL`로 지정합니다. 운영 환경은 HTTPS App Link와 `EMAIL_BACKEND=smtp`·SMTP 설정이 필요하며 개발 JWT secret을 사용할 수 없습니다.
+
+`GOOGLE_REDIRECT_URIS`, `KAKAO_REDIRECT_URIS`, `CORS_ALLOWED_ORIGINS`는 JSON 배열 환경변수입니다. 개발 기본값은 기존 Swagger callback과 provider별 `http://localhost:8081/oauth/{provider}/callback`, CORS는 `http://localhost:8081`입니다. 설정한 목록은 기본값을 대체하고, 허용되지 않은 redirect URI는 provider 교환 전에 `400 invalid_redirect_uri`로 거절합니다. production에는 localhost 기본값을 추가하지 않습니다. 환경변수를 변경하면 서버를 재시작해야 합니다.
 
 ## 검증
 
@@ -95,7 +102,7 @@ pytest
 
 - 새 공개 API는 `/v1` 아래에 추가하고 JSON 필드는 `snake_case`를 사용합니다.
 - 인증이 필요한 API는 `Authorization: Bearer <access_token>`을 사용합니다.
-- 업무 오류는 가능한 한 `{"detail": {"code": "stable_error_code"}}` 형식을 유지합니다.
+- 업무·요청 검증 오류는 `{"error": {"code": "stable_error_code", "message": "..."}}` 형식으로 반환합니다. 프론트는 `code`로 분기하고 검증 오류에 입력 원문을 포함하지 않습니다.
 - HTTP status는 성공 `200/201/202`, 입력 오류 `400/422`, 인증 `401`, 권한 `403`, 충돌 `409`, 일시적 서비스 불가 `503`을 사용합니다.
 - 기존 요청·응답 필드를 변경하거나 제거할 때는 프론트 담당자와 계약을 먼저 갱신합니다.
 
