@@ -5,6 +5,12 @@ Bottle Universe의 FastAPI 백엔드입니다. 기존 라벨 인식·상품 매�
 ## 문서
 
 - [백엔드 현황 및 구현 로드맵](docs/backend-status-and-roadmap.md)
+- [상품 DB 적재·조회 실행 가이드](docs/product-catalog.md)
+- [현재 구현된 DB ERD와 전체 컬럼 설명](docs/database-current-schema.md)
+- [현재 DB Mermaid ERD 원본](docs/database-current-erd.mmd)
+- [전체 데이터베이스 구성 계획](docs/database-design-plan.md)
+- [데이터베이스 스펙 v0.1](docs/database-spec.md)
+- [Mermaid ERD 원본](docs/database-erd.mmd)
 - [소셜 로그인 연동 명세](docs/social-login-api.md)
 - [이메일 가입·인증 명세](docs/email-auth-api.md)
 - [인증 연동 남은 작업 체크리스트](docs/auth-integration-checklist.md)
@@ -24,7 +30,14 @@ alembic upgrade head
 uvicorn bottleuniverse.api:app --reload
 ```
 
-상품 CSV가 없어도 인증 API와 `/health`는 기동합니다. 이때 `/health`는 `degraded`이고 기존 검색·스캔 API는 준비되지 않습니다.
+API는 PostgreSQL 상품 저장소를 사용하며 시작할 때 CSV나 전체 상품 인덱스를 메모리에 적재하지 않습니다. `alembic upgrade head` 후 아래 명령으로 상품을 적재합니다. CSV는 로컬 입력이며 Git·Docker 이미지에는 포함하지 않습니다.
+
+```bash
+python -m bottleuniverse.products.import_csv --input /path/to/catalog.csv --report reports/validation.json --dry-run
+python -m bottleuniverse.products.import_csv --input /path/to/catalog.csv --report reports/import.json
+```
+
+DB가 비어 있거나 사용할 수 없으면 `/health`는 `degraded`, 검색·스캔은 `503 catalog_unavailable`을 반환합니다. 상품이 적재되면 CSV 없이 API를 기동할 수 있습니다. `/health`의 `ok`는 상품 저장소 준비 상태이며 AI·향미 모델의 준비 여부는 별도 필드를 확인합니다.
 
 ## 인증 API
 
@@ -58,7 +71,12 @@ uvicorn bottleuniverse.api:app --reload
 pytest
 ```
 
-테스트는 SQLite 격리 DB와 가짜 소셜 프로필을 사용하므로 실제 메일·Google·Kakao 호출을 만들지 않습니다.
+인증 테스트는 SQLite 격리 DB와 가짜 소셜 프로필을 사용하므로 실제 메일·Google·Kakao 호출을 만들지 않습니다. 상품 PostgreSQL 통합 테스트는 `TEST_DATABASE_URL`을 명시해야 실행되며, 해당 DB 안에 고유 임시 스키마를 만들고 종료 시 제거합니다. 별도 테스트 DB를 사용하세요. CI에서는 일회용 PostgreSQL 서비스에서 모두 실행합니다.
+
+```bash
+TEST_DATABASE_URL=postgresql+psycopg://bottle:bottle@localhost:55435/catalog_test pytest -q
+python tools/verify_catalog.py --report reports/catalog-api-check.json
+```
 
 ## 개발 컨벤션
 

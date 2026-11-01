@@ -1,0 +1,229 @@
+erDiagram
+    direction LR
+    %% TARGET DB v0.1; existing auth tables are extended by future migrations
+
+    users {
+        varchar(36) id PK "NOT NULL; 기존 회원 ID 유지"
+        varchar(320) email UK "NULL; 정규화한 이메일; 소셜 미제공 시 NULL"
+        varchar(255) password_hash "NULL; Argon2 해시; 소셜 전용 회원은 NULL"
+        varchar(100) display_name "NULL; 표시 이름"
+        varchar(20) nickname "NOT NULL; 표시용 고유 닉네임"
+        varchar(20) nickname_key UK "NOT NULL; NFKC + trim + casefold 키"
+        boolean is_email_verified "NOT NULL; 이메일 인증 상태"
+        boolean is_active "NOT NULL; 로그인·쓰기 가능 상태"
+        timestamptz created_at "NOT NULL; 생성 시각"
+        timestamptz updated_at "NOT NULL; 수정 시각; UPDATE 때 애플리케이션에서 갱신"
+    }
+
+    social_accounts {
+        varchar(36) id PK "NOT NULL"
+        varchar(36) user_id FK "NOT NULL"
+        varchar(20) provider "NOT NULL; google 또는 kakao"
+        varchar(255) provider_subject "NOT NULL; provider가 발급한 불변 사용자 ID"
+        varchar(320) email "NULL; provider 이메일 snapshot"
+        timestamptz created_at "NOT NULL; 생성 시각"
+    }
+
+    email_verifications {
+        varchar(36) id PK "NOT NULL"
+        varchar(36) user_id FK "NOT NULL"
+        varchar(64) token_hash UK "NOT NULL; SHA-256 hex; 토큰 원문 미보관"
+        timestamptz expires_at "NOT NULL; 발급 시각 + 24시간"
+        timestamptz used_at "NULL; 사용 또는 재발급 시 무효화 시각"
+    }
+
+    refresh_session_families {
+        uuid id PK "NOT NULL"
+        varchar(36) user_id FK "NOT NULL"
+        timestamptz created_at "NOT NULL; 생성 시각"
+        timestamptz absolute_expires_at "NOT NULL; 최초 발급 + 설계 기본값 90일"
+        timestamptz revoked_at "NULL; family 전체 폐기 시각"
+    }
+
+    refresh_sessions {
+        varchar(36) id PK "NOT NULL"
+        varchar(36) user_id FK "NOT NULL"
+        uuid family_id FK "NOT NULL; 추가 컬럼; 기존 체인 backfill 후 NOT NULL"
+        varchar(64) token_hash UK "NOT NULL; SHA-256 hex"
+        timestamptz expires_at "NOT NULL; min(발급 + 30일, family 절대 만료)"
+        timestamptz revoked_at "NULL"
+        varchar(36) replaced_by_id FK, UK "NULL; 교체 후속 토큰; 같은 family만 참조"
+        timestamptz created_at "NOT NULL; 생성 시각"
+    }
+
+    products {
+        text id PK "NOT NULL; 정상 CSV ID 보존; 신규 웹 상품은 별도 ID namespace"
+        text name "NOT NULL; 상품명"
+        text brand "NOT NULL"
+        varchar(20) category "NOT NULL; 위스키/와인/맥주/사케; 기존 API 표기 유지"
+        text variety "NOT NULL"
+        numeric abv "NULL; numeric(5,2); 도수 0~100"
+        numeric price_usd "NULL; numeric(12,2); 원본 참고 가격; 실시간 판매가 아님"
+        numeric rating "NULL; numeric(8,3); 외부 출처 평점"
+        numeric rating_scale_max "NULL; numeric(8,3); 외부 평점의 최대값; rating과 함께 지정"
+        text country "NOT NULL"
+        text region "NOT NULL"
+        text description "NOT NULL"
+        jsonb attributes "NOT NULL; age/vintage/cask/producer 등 가변 속성"
+        text source "NOT NULL; 현재 응답의 출처명 유지"
+        text search_text "NOT NULL; 정규화된 match_key와 문서 문자열"
+        text[] doc_tokens "NOT NULL; 현재 doc_text의 토큰; 전역 DF 집계에 사용"
+        text[] search_tokens "NOT NULL; 정규화 key/doc 토큰 합집합, GIN"
+        tsvector search_doc "NOT NULL; simple 설정 + 정규화한 OR 검색용 문서"
+        boolean is_active "NOT NULL"
+        timestamptz created_at "NOT NULL; 생성 시각"
+        timestamptz updated_at "NOT NULL; 수정 시각; UPDATE 때 애플리케이션에서 갱신"
+    }
+
+    product_sources {
+        uuid id PK "NOT NULL"
+        text product_id FK "NOT NULL"
+        text source_name "NOT NULL; 데이터셋/provider 이름"
+        text source_key "NOT NULL; 출처 안의 안정적인 ID 또는 정규화 URL hash"
+        text source_url "NULL; 외부 출처 URL; CSV는 NULL 가능"
+        timestamptz fetched_at "NOT NULL"
+        varchar(64) content_hash "NOT NULL; 정규화한 보관 데이터의 SHA-256"
+        numeric confidence "NULL; numeric(5,4); 0~1; provider 신뢰도와 사실 검증 구분"
+        varchar(16) review_status "NOT NULL; unreviewed/approved/rejected"
+        jsonb attributes "NOT NULL; 필요한 원본 값과 평점 척도만 보관"
+        timestamptz created_at "NOT NULL; 생성 시각"
+        timestamptz updated_at "NOT NULL; 수정 시각; UPDATE 때 애플리케이션에서 갱신"
+    }
+
+    flavor_models {
+        uuid id PK "NOT NULL"
+        varchar(64) version UK "NOT NULL"
+        varchar(32) axis_schema_version "NOT NULL; 축 순서와 의미의 버전"
+        varchar(64) vectorizer_version "NOT NULL"
+        varchar(32) normalization_version "NOT NULL"
+        varchar(32) baseline_version "NOT NULL"
+        varchar(8) reducer_type "NOT NULL; umap 또는 pca"
+        integer seed "NOT NULL"
+        jsonb parameters "NOT NULL; fill/scaling/cube와 reducer 설정"
+        text artifact_uri "NULL; building 동안만 NULL 허용"
+        varchar(64) artifact_checksum "NULL"
+        varchar(16) status "NOT NULL; building/ready/active/retired"
+        timestamptz created_at "NOT NULL; 생성 시각"
+        timestamptz activated_at "NULL"
+    }
+
+    product_flavors {
+        text product_id PK, FK "NOT NULL"
+        uuid model_id PK, FK "NOT NULL"
+        jsonb scores "NOT NULL; 정확히 15축; 각 값은 정수 0~10 또는 null"
+        vector(15) flavor_vector "NOT NULL; baseline으로 결측을 채운 15차원 값"
+        vector(3) coordinates "NOT NULL; 같은 모델에서 계산한 화면 좌표"
+        smallint known_axis_count "NOT NULL; 실제 알려진 축 개수 0~15"
+        numeric coverage "NOT NULL; numeric(5,4); known_axis_count / 15.0에서 생성"
+        varchar(64) input_hash "NOT NULL; 입력 텍스트/전처리 조건 SHA-256"
+        timestamptz computed_at "NOT NULL"
+    }
+
+    scan_histories {
+        uuid id PK "NOT NULL"
+        varchar(36) user_id FK "NOT NULL"
+        text matched_product_id FK "NULL; 확정 결과가 없으면 NULL"
+        varchar(20) result_status "NOT NULL; 기존 lookup의 5가지 상태"
+        jsonb extraction "NOT NULL; 정제한 라벨 추출 정보"
+        jsonb candidates "NOT NULL; 최대 10개 후보 ID·점수 snapshot"
+        numeric match_score "NULL; numeric(12,6); 매칭 점수; 0~1 확률로 제한하지 않음"
+        numeric extraction_confidence "NULL; numeric(5,4); 추출 confidence 0~1"
+        uuid flavor_model_id FK "NULL"
+        timestamptz created_at "NOT NULL; 생성 시각"
+    }
+
+    user_products {
+        varchar(36) user_id PK, FK "NOT NULL"
+        text product_id PK, FK "NOT NULL"
+        boolean is_favorite "NOT NULL"
+        timestamptz tasted_at "NULL"
+        timestamptz created_at "NOT NULL; 생성 시각"
+        timestamptz updated_at "NOT NULL; 수정 시각; UPDATE 때 애플리케이션에서 갱신"
+    }
+
+    product_reviews {
+        uuid id PK "NOT NULL"
+        varchar(36) user_id FK "NOT NULL"
+        text product_id FK "NOT NULL"
+        numeric rating "NOT NULL; numeric(2,1); 0.5~5.0, 0.5 단위"
+        text body "NOT NULL; 최대 5,000자; 평점만 등록 가능"
+        timestamptz created_at "NOT NULL; 생성 시각"
+        timestamptz updated_at "NOT NULL; 수정 시각; UPDATE 때 애플리케이션에서 갱신"
+    }
+
+    posts {
+        uuid id PK "NOT NULL"
+        varchar(36) author_id FK "NULL; 회원 hard delete 후 NULL로 익명화"
+        text product_id FK "NULL; 상품 없는 일반 게시글 허용"
+        varchar(200) title "NOT NULL; 1~200자"
+        text body "NOT NULL; 1~10,000자"
+        timestamptz created_at "NOT NULL; 생성 시각"
+        timestamptz updated_at "NOT NULL; 수정 시각; UPDATE 때 애플리케이션에서 갱신"
+        timestamptz deleted_at "NULL"
+    }
+
+    comments {
+        uuid id PK "NOT NULL"
+        uuid post_id FK "NOT NULL"
+        varchar(36) author_id FK "NULL"
+        text body "NOT NULL; 1~2,000자"
+        timestamptz created_at "NOT NULL; 생성 시각"
+        timestamptz updated_at "NOT NULL; 수정 시각; UPDATE 때 애플리케이션에서 갱신"
+        timestamptz deleted_at "NULL"
+    }
+
+    post_likes {
+        varchar(36) user_id PK, FK "NOT NULL"
+        uuid post_id PK, FK "NOT NULL"
+        timestamptz created_at "NOT NULL; 생성 시각"
+    }
+
+    friend_connections {
+        varchar(36) user_low_id PK, FK "NOT NULL; 정렬된 회원 ID의 작은 쪽"
+        varchar(36) user_high_id PK, FK "NOT NULL; 정렬된 회원 ID의 큰 쪽"
+        varchar(36) requested_by_id FK "NOT NULL; 실제 요청자"
+        varchar(16) status "NOT NULL; pending 또는 accepted"
+        timestamptz created_at "NOT NULL; 생성 시각"
+        timestamptz accepted_at "NULL"
+    }
+
+    user_blocks {
+        varchar(36) blocker_id PK, FK "NOT NULL"
+        varchar(36) blocked_id PK, FK "NOT NULL"
+        timestamptz created_at "NOT NULL; 생성 시각"
+    }
+
+    users ||..o{ social_accounts : social_owner
+    users ||..o{ email_verifications : verification_owner
+    users ||..o{ refresh_session_families : family_owner
+    users ||..o{ refresh_sessions : token_owner
+    refresh_session_families ||..o{ refresh_sessions : family_member
+    refresh_sessions |o..o| refresh_sessions : predecessor
+    products ||..o{ product_sources : source_product
+    products ||--o{ product_flavors : flavor_product
+    flavor_models ||--o{ product_flavors : flavor_model
+    users ||..o{ scan_histories : scan_owner
+    products |o..o{ scan_histories : matched_product
+    flavor_models |o..o{ scan_histories : scan_flavor_model
+    users ||--o{ user_products : collection_owner
+    products ||--o{ user_products : collected_product
+    users ||..o{ product_reviews : review_author
+    products ||..o{ product_reviews : reviewed_product
+    users |o..o{ posts : post_author
+    products |o..o{ posts : post_product
+    posts ||..o{ comments : comment_post
+    users |o..o{ comments : comment_author
+    users ||--o{ post_likes : like_owner
+    posts ||--o{ post_likes : liked_post
+    users ||--o{ friend_connections : friend_low
+    users ||--o{ friend_connections : friend_high
+    users ||..o{ friend_connections : friend_requester
+    users ||--o{ user_blocks : blocker
+    users ||--o{ user_blocks : blocked_user
+
+    classDef existing fill:#eff6ff,stroke:#3b82f6,color:#172554
+    classDef extended fill:#fff7ed,stroke:#f59e0b,color:#431407
+    classDef planned fill:#ecfdf5,stroke:#10b981,color:#052e16
+    class users,social_accounts,email_verifications,products,product_sources existing
+    class refresh_sessions extended
+    class refresh_session_families,flavor_models,product_flavors,scan_histories,user_products,product_reviews,posts,comments,post_likes,friend_connections,user_blocks planned
