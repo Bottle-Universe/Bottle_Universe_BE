@@ -24,6 +24,7 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql+psycopg://bottle:bottle@localhost:5432/bottle_universe
+      TEST_DATABASE_URL: postgresql+psycopg://bottle:bottle@localhost:5432/bottle_universe
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

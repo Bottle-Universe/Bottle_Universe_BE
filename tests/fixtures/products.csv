@@ -1,0 +1,9 @@
+id,이름,카테고리,주종,주종_원문,원산지_국가,원산지_지역,도수,설명,리뷰,출처
+p01,Macallan Fine Oak 17 year old,위스키,싱글몰트,Single Malt,스코틀랜드,Speyside,43,Macallan Fine Oak sherry vanilla,Macallan oak review,synthetic fixture
+p02,Laphroaig 10 year old,위스키,싱글몰트,Single Malt,스코틀랜드,Islay,40,Laphroaig peat bourbon smoke,,synthetic fixture
+p03,Rainstorm 2013 Pinot Gris,와인,Pinot Gris,Pinot Gris,미국,Oregon,12.5,Rainstorm Pinot Gris fruit,,synthetic fixture
+p04,Long Trail Ale,맥주,Ale,Ale,미국,Vermont,5,Long Trail Ale citrus,,synthetic fixture
+p05,男山 純米,사케,純米,Junmai,日本,北海道,,男山 純米 sake,,synthetic fixture
+p06,Quiet Oak,위스키,블렌디드,Blended,스코틀랜드,,40,Quiet orchard oak vanilla,,synthetic fixture
+p07,Café Test 12 year old,위스키,싱글몰트,Single Malt,프랑스,,41.25,Café Test fruit,,synthetic fixture
+excluded01,Excluded Spirit,증류주,Spirit,Spirit,미국,,40,Excluded by current policy,,synthetic fixture

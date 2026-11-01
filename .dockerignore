@@ -14,3 +14,5 @@ docs/
 .env.*
 !.env.example
 cache_bronze.csv
+*.csv
+reports/

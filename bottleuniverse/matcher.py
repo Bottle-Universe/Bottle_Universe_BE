@@ -16,15 +16,17 @@ from .normalize import norm_text, norm_age
 
 
 class Matcher:
-    def __init__(self, products: list[Product]):
+    def __init__(self, products: list[Product], *, corpus_size=None, document_frequencies=None):
         self.products = products
         self.keys = [p.match_key() for p in products]
         self.doc_tokens = [p.doc_text().split() for p in products]
-        N = len(products)
+        N = len(products) if corpus_size is None else corpus_size
         self.N = N
         df: Counter = Counter()
         for toks in self.doc_tokens:
             df.update(set(toks))
+        if document_frequencies is not None:
+            df = Counter(document_frequencies)
         self.df = df
         self.idf = {t: math.log((N + 1) / (c + 1)) + 1 for t, c in df.items()}
         self.default_idf = math.log(N + 1) + 1

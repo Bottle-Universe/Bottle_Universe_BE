@@ -5,7 +5,7 @@
   POST /lookup           추출 JSON → 조회 결과
   POST /scan             이미지 업로드(+힌트) → 추출 → 조회 결과
 
-인덱스는 startup(lifespan)에서 1회 빌드해 메모리에 상주한다.
+API는 PostgreSQL 상품 저장소를 조회하며 CSV/전체 메모리 인덱스를 로드하지 않는다.
 실행:  uvicorn bottleuniverse.api:app --reload
 문서:  http://localhost:8000/docs
 """
@@ -18,9 +18,11 @@ from typing import Any, Optional
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from sqlalchemy.exc import SQLAlchemyError
 
 from .models import LabelExtraction
-from .pipeline import LookupService
+from .products.repository import ProductRepository
+from .products.service import DatabaseLookupService
 from .extractor import default_extractor
 from .enricher import default_enricher
 from .flavor import default_flavor_service
@@ -38,14 +40,8 @@ async def lifespan(app: FastAPI):
     # 향미 우주 서비스 — 저장된 좌표계 있으면 로드(없으면 build 유도)
     flavor = default_flavor_service()
     state["flavor"] = flavor
-    # 인덱스 빌드(수 초 소요) — 서버 기동 시 1회. flavor를 넘겨 조회 응답에 좌표 부착.
-    try:
-        state["service"] = LookupService(enricher=enricher, flavor=flavor)
-        state["dataset_error"] = None
-    except FileNotFoundError as exc:
-        # 인증과 운영 상태 API는 원본 상품 CSV가 없는 개발 환경에서도 기동한다.
-        state["service"] = None
-        state["dataset_error"] = str(exc)
+    # No CSV, catalog rows or in-memory search index are loaded at API startup.
+    state["service"] = DatabaseLookupService(ProductRepository(), enricher=enricher, flavor=flavor)
     state["extractor"] = default_extractor()
     state["enricher"] = enricher
     yield
@@ -102,22 +98,31 @@ class FlavorPositionIn(BaseModel):
     category: Optional[str] = None
 
 
-def lookup_service() -> LookupService:
+def lookup_service() -> DatabaseLookupService:
     svc = state.get("service")
-    if svc is None:
+    try:
+        ready = svc is not None and svc.size > 0
+    except SQLAlchemyError:
+        ready = False
+    if not ready:
         raise HTTPException(status_code=503, detail={"code": "catalog_unavailable"})
     return svc
 
 
 @app.get("/health")
 def health():
-    svc: LookupService = state.get("service")
+    svc = state.get("service")
+    try:
+        count = svc.size if svc else 0
+        catalog_error = None if count else "catalog_empty"
+    except SQLAlchemyError:
+        count, catalog_error = 0, "catalog_unavailable"
     enr = state.get("enricher")
     flv = state.get("flavor")
-    return {"status": "ok" if svc else "degraded",
-            "dataset_size": svc.size if svc else 0,
+    return {"status": "ok" if count else "degraded",
+            "dataset_size": count,
             "auth": "ready",
-            "dataset_error": state.get("dataset_error"),
+            "dataset_error": catalog_error,
             "extractor": state.get("extractor").name if state.get("extractor") else None,
             "enricher": enr.name if enr else None,
             "flavor": {"vectorizer": flv.vectorizer.name if flv else None,
