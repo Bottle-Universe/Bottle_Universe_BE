@@ -87,18 +87,22 @@ class LookupService:
                 print(f"[flavor] 좌표 부착 실패({p.id}): {e}")
         return d
 
-    def _cache_and_index(self, p: Product) -> None:
+    def _cache_and_index(self, p: Product) -> Product | None:
         """웹 폴백 결과를 dedupe 후 Bronze 캐시 + 인메모리 인덱스에 추가."""
         key = _cache_key(p)
         if key in self._cache_keys:
-            return
+            return p
         self._cache_keys.add(key)
         write_back(p, self.cache_path)
         self.matcher.add(p)          # 다음 조회부터 로컬 HIT
+        return p
+
+    def _rank(self, ex):
+        return self.matcher.rerank(ex, self.matcher.retrieve(ex))
 
     def lookup(self, ex: LabelExtraction) -> dict:
         """판정: HIT / AMBIGUOUS / LOW_CONFIDENCE / ENRICHED / MISS."""
-        ranked = self.matcher.rerank(ex, self.matcher.retrieve(ex))
+        ranked = self._rank(ex)
         top = ranked[0] if ranked else None
         top_score = top[1] if top else 0.0
 
@@ -124,9 +128,10 @@ class LookupService:
         if self.enricher is not None:
             prod = self.enricher.enrich(ex)
             if prod is not None:
-                self._cache_and_index(prod)
-                return {"status": "ENRICHED", "trust": "web_low",
-                        "product": self._record(prod)}
+                stored = self._cache_and_index(prod)
+                if stored is not None:
+                    return {"status": "ENRICHED", "trust": "web_low",
+                            "product": self._record(stored)}
 
         return {"status": "MISS", "top_local_score": round(top_score, 3),
                 "web_result": None}

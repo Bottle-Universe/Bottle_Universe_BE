@@ -11,6 +11,9 @@ dist/
 
 # 런타임 산출물
 cache_bronze.csv
+*.csv
+!tests/fixtures/*.csv
+reports/
 .env
 .env.*
 !.env.example

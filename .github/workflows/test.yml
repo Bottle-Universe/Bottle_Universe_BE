@@ -7,7 +7,8 @@ on:
 
 jobs:
   python:
-    runs-on: ubuntu-latest
+    # Python 3.9 x64 builds are available for Ubuntu 22.04, but not 26.04.
+    runs-on: ubuntu-22.04
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -24,6 +25,7 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql+psycopg://bottle:bottle@localhost:5432/bottle_universe
+      TEST_DATABASE_URL: postgresql+psycopg://bottle:bottle@localhost:5432/bottle_universe
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

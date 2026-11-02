@@ -1,0 +1,89 @@
+erDiagram
+    direction LR
+    users {
+        varchar(36) id PK "NOT NULL"
+        varchar(320) email UK "NULL 허용"
+        varchar(255) password_hash "NULL 허용"
+        varchar(100) display_name "NULL 허용"
+        boolean is_email_verified "NOT NULL"
+        boolean is_active "NOT NULL"
+        timestamptz created_at "NOT NULL"
+        timestamptz updated_at "NOT NULL"
+        varchar(20) nickname "NOT NULL"
+        varchar(20) nickname_key UK "NOT NULL"
+    }
+    social_accounts {
+        varchar(36) id PK "NOT NULL"
+        varchar(36) user_id FK "NOT NULL"
+        varchar(20) provider "NOT NULL"
+        varchar(255) provider_subject "NOT NULL"
+        varchar(320) email "NULL 허용"
+        timestamptz created_at "NOT NULL"
+    }
+    email_verifications {
+        varchar(36) id PK "NOT NULL"
+        varchar(36) user_id FK "NOT NULL"
+        varchar(64) token_hash UK "NOT NULL"
+        timestamptz expires_at "NOT NULL"
+        timestamptz used_at "NULL 허용"
+    }
+    refresh_sessions {
+        varchar(36) id PK "NOT NULL"
+        varchar(36) user_id FK "NOT NULL"
+        varchar(64) token_hash UK "NOT NULL"
+        timestamptz expires_at "NOT NULL"
+        timestamptz revoked_at "NULL 허용"
+        varchar(36) replaced_by_id "NULL 허용"
+        timestamptz created_at "NOT NULL"
+    }
+    products {
+        text id PK "NOT NULL"
+        text name "NOT NULL"
+        text brand "NOT NULL"
+        varchar(20) category "NOT NULL"
+        text variety "NOT NULL"
+        numeric abv "numeric(5,2); NULL 허용"
+        numeric price_usd "numeric(12,2); NULL 허용"
+        numeric rating "numeric(8,3); NULL 허용"
+        numeric rating_scale_max "numeric(8,3); NULL 허용"
+        text country "NOT NULL"
+        text region "NOT NULL"
+        text description "NOT NULL"
+        jsonb attributes "NOT NULL"
+        text source "NOT NULL"
+        text search_text "NOT NULL"
+        text[] doc_tokens "NOT NULL"
+        text[] search_tokens "NOT NULL"
+        tsvector search_doc "NOT NULL"
+        boolean is_active "NOT NULL"
+        timestamptz created_at "NOT NULL"
+        timestamptz updated_at "NOT NULL"
+    }
+    product_sources {
+        uuid id PK "NOT NULL"
+        text product_id FK "NOT NULL"
+        text source_name "NOT NULL"
+        text source_key "NOT NULL"
+        text source_url "NULL 허용"
+        timestamptz fetched_at "NOT NULL"
+        varchar(64) content_hash "NOT NULL"
+        numeric confidence "numeric(5,4); NULL 허용"
+        varchar(16) review_status "NOT NULL"
+        jsonb attributes "NOT NULL"
+        timestamptz created_at "NOT NULL"
+        timestamptz updated_at "NOT NULL"
+    }
+    product_term_stats {
+        text token UK "NULL 허용"
+        bigint document_frequency "NULL 허용"
+        bigint corpus_size "NULL 허용"
+    }
+    alembic_version {
+        varchar(32) version_num PK "NOT NULL"
+    }
+    users ||..o{ social_accounts : user_id
+    users ||..o{ email_verifications : user_id
+    users ||..o{ refresh_sessions : user_id
+    products ||..o{ product_sources : product_id
+    %% product_term_stats is an aggregate; no foreign key connects it to products.
+    %% replaced_by_id is currently not a foreign key. No users-products FK exists yet.
