@@ -1,0 +1,239 @@
+# 사용자 리뷰·향미 집계 명세 v0.1
+
+- 작성일: 2026-11-06 · migration `0003_reviews`
+- 범위: 리뷰 작성·수정·삭제·목록·내 리뷰, 짧은 리뷰(슬라이더) 점수, 항목별 향미 집계.
+- 이번 단계에서 하지 않은 것: 긴 리뷰 LLM 분석 작업자·재시도 API, 상품 설명 기반 AI 점수 저장, 추천 API. 아래 [후속 단계](#7-후속-단계)에 남은 설계를 적었다.
+- 이 문서가 과거 문서의 리뷰 별점(0.5~5.0)·만족도 제안을 대체한다. 별점·만족도는 수집하지 않는다.
+
+## 1. 확정 정책
+
+### 리뷰
+
+- 로그인한 사용자만 정상 등록된 상품에 리뷰를 쓴다. 사용자 한 명당 상품 하나에 대표 리뷰 한 개(DB `UNIQUE(user_id, product_id)`).
+- 작성 방식은 **짧은 리뷰(`short`)** 또는 **긴 리뷰(`long`)** 중 하나다. 같은 상품에 두 방식으로 각각 등록할 수 없고, 수정할 때 방식을 바꿀 수 있다.
+- 본인 리뷰만 수정·삭제한다. 경로가 `/reviews/me`이므로 다른 사람 리뷰 ID를 지정할 방법이 없다.
+
+| | 짧은 리뷰 | 긴 리뷰 |
+|---|---|---|
+| 입력 | 15개 항목 슬라이더. 항목별 0~10 정수, 최소 1개 | 본문 10~5,000자(앞뒤 공백 제거 후) |
+| 미입력 항목 | `null` = 평가하지 않음. `0` = 특성이 없다고 평가함 | 본문에서 근거를 찾지 못한 항목은 `null` |
+| 점수 출처 | 사용자가 직접 입력 | 저장 후 비동기 LLM 분석(후속 단계) |
+| 본문 | 저장하지 않음(`null`) | 분석 실패·향미 미추출이어도 유지 |
+
+- 프론트는 슬라이더 기본 위치를 점수로 자동 제출하지 않는다. 사용자가 움직인 항목만 보낸다.
+
+### 향미 집계
+
+출처는 세 가지이고 모두 가중치 1이다.
+
+1. `short_review`: 짧은 리뷰의 직접 입력 점수
+2. `long_review_llm`: 긴 리뷰에서 LLM이 추출한 점수
+3. `product_ai`: 상품 설명·테이스팅 노트에서 생성한 AI 점수(후속 단계)
+
+```
+항목별 평균 = 해당 항목의 유효 점수 합계 / 해당 항목의 평가 수
+```
+
+- 항목마다 평균과 평가 수를 따로 관리한다. `null`은 합계·평가 수에서 빠지고, 유효 평가가 없으면 평균도 `null`이다.
+- 평균은 매 조회 때 저장된 평가 행 전체로 다시 계산한다. 기존 평균과 새 점수를 더해 2로 나누는 방식을 쓰지 않는다.
+- 예: 단맛이 AI 6, 짧은 리뷰 8, 긴 리뷰 7 → (6+8+7)/3 = **7.0**, 평가 수 3.
+- 리뷰 하나는 평가 행을 최대 1개만 가진다(`UNIQUE(review_id)`). 긴 리뷰의 분석 결과는 그 리뷰의 행으로 저장되므로 ‘리뷰 점수’와 ‘AI 점수’로 두 번 반영되지 않는다.
+- 수정은 그 리뷰의 평가 행을 교체하고, 삭제는 리뷰와 평가 행을 함께 지운다.
+- 같은 상품 AI 평가를 다시 분석하면 같은 `(product_id, source_key)` 행을 교체한다. 평가 수가 늘지 않는다.
+- 가중치가 같아도 출처, 근거(`evidence`), 모델(`model_name`), 프롬프트 버전(`prompt_version`), 입력 해시를 행마다 저장한다. LLM 출처는 모델·프롬프트 버전이 없으면 DB가 거절한다. Stub 결과는 실제 AI 평가로 저장하지 않는다.
+- 향미 점수가 높다는 것은 그 특성이 **강하다**는 뜻이다. 사용자가 좋아한다는 뜻으로 해석하지 않는다.
+
+### 리뷰 부족·AI 포함 표시
+
+- `user_review_count`: 향미 점수가 반영된 서로 다른 사용자 리뷰 수. AI 평가는 세지 않는다. 분석 대기 중인 긴 리뷰도 세지 않는다.
+- `insufficient_reviews`: `user_review_count < FLAVOR_MIN_USER_REVIEWS`(기본 3).
+- `includes_ai`: 상품 AI 평가가 하나 이상 반영됐는지.
+- 기준값 3은 초기값이다. 환경변수 `FLAVOR_MIN_USER_REVIEWS`, 추천용 `RECOMMEND_MIN_COMMON_AXES`(기본 3)로 조정한다.
+
+## 2. 향미 항목
+
+`bottleuniverse/flavor/axes.py`의 15개 항목과 순서를 그대로 쓴다.
+
+| 키 | 라벨 | 키 | 라벨 | 키 | 라벨 |
+|---|---|---|---|---|---|
+| `sweetness` | 단맛 | `carbonation` | 탄산 | `nutty_roast` | 견과·로스팅 |
+| `acidity` | 산미 | `alcohol_burn` | 알코올 감 | `woody_vanilla` | 오크·바닐라 |
+| `umami` | 감칠맛 | `finish` | 피니시(여운) | `spicy` | 스파이시 |
+| `tannin` | 탄닌 | `fruity` | 과일향 | `yeasty_earthy` | 효모·흙내음 |
+| `body` | 바디 | `floral_herbal` | 꽃·허브향 | `peaty_smoky` | 피트·스모키 |
+
+`axes.py`의 `BASELINES`(주종별 전형값으로 결측 채우기)는 임베딩·3D 좌표용이다. 집계·추천 계산에서는 결측을 채우지 않는다.
+
+## 3. DB 구조
+
+### `product_reviews`
+
+| 컬럼 | 타입 | NULL | 설명 |
+|---|---|---|---|
+| `id` | UUID PK | 아니오 | 리뷰 ID |
+| `user_id` | VARCHAR(36) FK → users CASCADE | 아니오 | 작성자 |
+| `product_id` | TEXT FK → products RESTRICT | 아니오 | 상품. 리뷰가 있는 상품은 hard delete 불가 |
+| `review_type` | VARCHAR(8) | 아니오 | `short` / `long` |
+| `body` | TEXT | 예 | 긴 리뷰 본문. 짧은 리뷰는 NULL |
+| `content_version` | INTEGER | 아니오 | 본문·작성 방식이 바뀔 때마다 +1. 늦은 분석 결과 차단용 |
+| `analysis_status` | VARCHAR(16) | 아니오 | 짧은 리뷰 `not_required`. 긴 리뷰 `pending`→`processing`→`succeeded`/`no_flavor`/`failed` |
+| `analysis_attempts` | INTEGER | 아니오 | 분석 시도 수. 본문이 바뀌면 0 |
+| `analysis_error_code` | TEXT | 예 | 마지막 실패 코드 |
+| `analysis_requested_at` | TIMESTAMPTZ | 예 | 분석 대기 시작 시각 |
+| `analyzed_at` | TIMESTAMPTZ | 예 | 분석 완료 시각 |
+| `created_at`, `updated_at` | TIMESTAMPTZ | 아니오 | 작성·수정 시각 |
+
+- `UNIQUE(user_id, product_id)`, `UNIQUE(id, product_id)`(평가 행의 복합 FK 대상).
+- CHECK: 짧은 리뷰는 `body IS NULL AND analysis_status='not_required'`. 긴 리뷰는 공백이 아닌 본문, `analysis_status <> 'not_required'`.
+- 인덱스: `(product_id, created_at DESC, id DESC)`, `(user_id, created_at DESC, id DESC)`, 분석 대기열 부분 인덱스 `(analysis_status, analysis_requested_at) WHERE status IN ('pending','failed')`.
+
+### `flavor_observations`
+
+집계에 들어가는 평가 1건 = 1행. 15개 항목을 nullable SMALLINT 컬럼으로 두어 `AVG`/`COUNT`가 NULL을 자연스럽게 빼도록 했다.
+
+| 컬럼 | 타입 | NULL | 설명 |
+|---|---|---|---|
+| `id` | UUID PK | 아니오 | — |
+| `product_id` | TEXT FK → products CASCADE | 아니오 | 집계 대상 상품 |
+| `source_type` | VARCHAR(20) | 아니오 | `short_review` / `long_review_llm` / `product_ai` |
+| `review_id` | UUID | 예 | 리뷰 기반 평가의 리뷰. `(review_id, product_id)` → `product_reviews(id, product_id)` CASCADE |
+| `source_key` | TEXT | 예 | 상품 AI 평가의 식별자(예: `description`) |
+| `sweetness` … `peaty_smoky` | SMALLINT ×15 | 예 | 0~10. NULL = 평가 안 함 |
+| `review_content_version` | INTEGER | 예 | 긴 리뷰 분석 시점의 `content_version` |
+| `model_name`, `prompt_version` | TEXT | 예 | LLM 출처(`long_review_llm`, `product_ai`)는 필수 |
+| `input_hash` | VARCHAR(64) | 예 | 분석 입력의 SHA-256 |
+| `evidence` | JSONB 객체 | 아니오 | 항목별 근거 문장 등 |
+| `created_at`, `updated_at` | TIMESTAMPTZ | 아니오 | — |
+
+- `UNIQUE(review_id)`: 리뷰당 평가 1행.
+- 부분 UNIQUE `(product_id, source_key) WHERE source_type='product_ai'`: 같은 AI 평가 재분석은 교체.
+- CHECK: 리뷰 출처 ⇔ `review_id` 존재, `product_ai` ⇔ `source_key` 존재, 항목별 0~10, `num_nonnulls(15개 항목) >= 1`, 긴 리뷰 출처 ⇔ `review_content_version` 존재.
+- 복합 FK로 평가의 `product_id`가 리뷰의 상품과 항상 같다.
+
+### 집계 방식
+
+`GET /v1/products/{id}/flavor`는 해당 상품의 평가 행에 대해 항목별 `SUM`, `COUNT`를 한 번에 조회한다(`ix_flavor_observations_product`). 별도 평균 캐시 테이블을 두지 않아서 리뷰 수정·삭제, 회원 hard delete의 CASCADE 후에도 집계가 어긋나지 않는다. 전체 상품을 비교하는 추천 단계에서 성능이 부족하면 이 쿼리로 재생성할 수 있는 캐시를 측정 후 추가한다.
+
+### 동시성
+
+- 같은 사용자의 동시 작성은 `UNIQUE(user_id, product_id)`가 하나만 남기고 나머지는 `409 review_already_exists`.
+- 수정·삭제·분석 반영은 리뷰 행을 `SELECT … FOR UPDATE`로 잠근 뒤 처리한다.
+- 분석 결과 반영 함수(`record_long_review_analysis`)는 분석 시작 시점의 `content_version`을 받아, 잠근 리뷰의 현재 값과 다르거나 리뷰가 삭제·짧은 리뷰로 바뀌었으면 결과를 버린다.
+
+## 4. API
+
+모든 경로는 `/v1` 아래이고 오류는 `{"error":{"code","message"}}` 형식이다. 인증이 필요한 API는 `Authorization: Bearer <access_token>`.
+
+| 메서드 | 경로 | 인증 | 설명 |
+|---|---|---|---|
+| GET | `/v1/products/{product_id}/reviews?limit=&cursor=` | 불필요 | 상품 리뷰 목록(최신순, 커서) |
+| POST | `/v1/products/{product_id}/reviews` | 필요 | 리뷰 작성. 이미 있으면 409 |
+| GET | `/v1/products/{product_id}/reviews/me` | 필요 | 이 상품에 대한 내 리뷰 |
+| PUT | `/v1/products/{product_id}/reviews/me` | 필요 | 내 리뷰 전체 교체(작성 방식 변경 가능) |
+| DELETE | `/v1/products/{product_id}/reviews/me` | 필요 | 내 리뷰 삭제. 204 |
+| GET | `/v1/users/me/reviews?limit=&cursor=` | 필요 | 내가 쓴 리뷰 목록. 상품 요약 포함 |
+| GET | `/v1/products/{product_id}/flavor` | 불필요 | 항목별 평균·평가 수와 데이터 상태 |
+
+`limit`은 1~50(기본 20). `cursor`는 직전 응답의 `next_cursor`를 그대로 보낸다.
+
+### 요청
+
+```json
+{"type": "short", "scores": {"sweetness": 7, "peaty_smoky": 0}}
+```
+
+```json
+{"type": "long", "body": "꿀처럼 달고 은은한 바닐라 향이 오래 남아요."}
+```
+
+- `scores`에는 15개 키만 허용한다. 값은 0~10 **정수** 또는 `null`. 생략은 `null`과 같다. `7.5`, `"7"`, `true`는 거절한다.
+- 짧은 리뷰에 `body`, 긴 리뷰에 `scores`를 넣으면 거절한다. `rating` 같은 다른 필드도 거절한다.
+- PUT도 같은 형식이다. 긴 리뷰에서 본문이 그대로면 기존 분석 결과를 유지한다.
+
+### 리뷰 응답
+
+```json
+{
+  "id": "6f0b…",
+  "product_id": "p01",
+  "type": "short",
+  "body": null,
+  "scores": {"sweetness": 7, "acidity": null, "…": null, "peaty_smoky": 0},
+  "analysis": {"status": "not_required", "attempts": 0, "error_code": null, "analyzed_at": null},
+  "author": {"nickname": "BottleExplorer"},
+  "product": null,
+  "created_at": "2026-11-06T03:00:00Z",
+  "updated_at": "2026-11-06T03:00:00Z"
+}
+```
+
+- `scores`는 항상 15개 키. 짧은 리뷰는 입력값, 긴 리뷰는 분석 성공 시 추출값, 분석 전·실패·향미 없음이면 모두 `null`.
+- `product`는 `/v1/users/me/reviews`에서만 `{id, name, category, is_active}`로 채운다.
+- 공개 응답에는 닉네임만 넣고 이메일·회원 ID는 넣지 않는다.
+
+### 향미 집계 응답
+
+```json
+{
+  "product_id": "p01",
+  "axes": [
+    {"axis": "sweetness", "label": "단맛", "average": 7.0, "count": 3},
+    {"axis": "tannin", "label": "탄닌", "average": null, "count": 0}
+  ],
+  "review_count": 2,
+  "user_review_count": 2,
+  "ai_evaluation_count": 1,
+  "min_user_reviews": 3,
+  "insufficient_reviews": true,
+  "includes_ai": true
+}
+```
+
+`axes`는 항상 15개이고 `average`는 소수 둘째 자리로 반올림한다. `review_count`는 분석 대기 중인 긴 리뷰를 포함한 전체 리뷰 수다.
+
+### 오류 코드
+
+| HTTP | code | 상황 |
+|---|---|---|
+| 401 | `missing_access_token`, `invalid_access_token` | 토큰 없음·만료 |
+| 403 | `user_unavailable` | 비활성 계정 |
+| 404 | `product_not_found` | 상품이 없거나 비활성(`is_active=false`) |
+| 404 | `review_not_found` | 내 리뷰가 없음 |
+| 409 | `review_already_exists` | 이미 리뷰가 있음. PUT으로 수정 |
+| 400 | `invalid_cursor` | 잘못된 커서 |
+| 422 | `validation_error` | 점수 범위·형식, 본문 길이, 허용되지 않은 필드 |
+
+## 5. 상품 상태 처리(다른 백엔드 담당자와 합의 필요)
+
+현재 ‘정상 등록 상품’은 `products.is_active = true`로 판단한다(`reviews/service.py`의 `reviewable_product` 한 곳).
+
+| 상황 | 현재 처리 |
+|---|---|
+| 없는 상품 / 비활성 상품에 작성·수정 | 404 `product_not_found` |
+| 비활성 상품의 공개 리뷰 목록·향미 집계 | 404 `product_not_found` |
+| 비활성 상품에 남은 내 리뷰 | 내 리뷰 목록에 `product.is_active=false`로 보이고 삭제할 수 있음 |
+| 상품 hard delete | 리뷰가 있으면 DB가 거절(RESTRICT) |
+| 웹 보강으로 저장된 미검수 상품(`product_sources.review_status='unreviewed'`) | 현재는 `is_active=true`라 리뷰 가능 |
+
+합의할 항목:
+
+- 공통 상품 ID: 현재 `products.id`(TEXT, CSV ID 또는 `web_` SHA-256 ID)를 리뷰 FK로 사용한다.
+- 상품 등록·승인 상태: 사용자 추가 상품의 승인 전 상태를 어떤 컬럼으로 표현할지, 승인 전 리뷰를 허용할지. 미검수 웹 상품을 리뷰 대상에서 뺄지.
+- 미승인·삭제 상품: 리뷰와 집계를 숨길지 보존할지, 상품 병합 시 리뷰를 어느 ID로 옮길지.
+
+## 6. 검증
+
+- PostgreSQL 통합 테스트(`tests/test_review_postgres.py`)는 `TEST_DATABASE_URL`의 고유 임시 스키마에서 실행하고 끝나면 지운다. 개발 DB를 쓰지 않는다.
+- 확인한 내용: CRUD와 권한, 422 입력 검증 14종, 6+8+7=7.0 예시, 수정 시 (기존 평균+새 값)/2가 아닌 재계산, 삭제 제외, 0과 null 구분, 3명 이상 리뷰 표시, 긴 리뷰의 늦은 분석 결과 차단(본문 수정·방식 변경·삭제), 향미 미추출 시 본문 유지, 비활성 상품 처리, 커서 페이지, 동시 작성 4건 중 1건만 성공, 회원 삭제 CASCADE 후 집계, DB 제약, migration 왕복과 ORM 컬럼 일치.
+- 스키마 단위 테스트(`tests/test_review_schemas.py`)는 DB 없이 실행된다.
+
+## 7. 후속 단계
+
+| 단계 | 내용 | 이번에 준비한 것 |
+|---|---|---|
+| 4. 긴 리뷰 LLM 분석 | 작업자가 `pending`/`failed` 리뷰를 가져와 `processing`으로 바꾸고 분석. 실패 시 `failed`·`analysis_error_code`·시도 수 기록, 재시도 API·백오프. 근거 없는 항목은 null, 근거 문장은 `evidence` | 상태 컬럼, 대기열 인덱스, `content_version` 기반 결과 반영 함수와 테스트 |
+| 5. 상품 AI 점수 | 상품 설명·테이스팅 노트를 실제 LLM으로 분석해 `product_ai` 행으로 저장. Stub 결과 제외. 같은 입력·모델·프롬프트는 재사용 | 출처·모델·프롬프트·입력 해시 컬럼, `source_key` 부분 UNIQUE |
+| 6. 상품 기반 추천 | 공통 유효 항목 3개 이상, 서로 다른 사용자 리뷰 3개 이상 우선, AI 보충 시 표시, 다른 주종 포함, 추천 이유. 계산은 원래 향미 점수로 하고 3D 좌표는 표시용 | 기준값 환경변수, 항목별 합계·평가 수 쿼리 |
+| 7. 프론트 연동 | Swagger와 이 문서로 계약 전달, Expo Web·Android E2E | — |
+
+추천 단계에서 정할 것: 거리 함수(공통 항목만 쓰는 평균 절대 오차·코사인 등), 평가 수 기반 신뢰도 반영 방식, 주종별 항목 가중치(예: 맥주의 탄산), 다양성 조정 방식. 실제 데이터로 검증한 뒤 정한다.

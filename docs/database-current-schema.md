@@ -1,11 +1,12 @@
 # 현재 구현된 데이터베이스 ERD와 컬럼 설명
 
-- 기준: 2026-11-01, 실제 PostgreSQL public 메타데이터, `0002_products`.
-- 업무 테이블 6개 + 검색 집계 뷰 1개 + Alembic 관리 테이블 1개. 전체 65개 컬럼.
-- 목표 17개 테이블의 전체 설계와 다르다. 향미·개인 기록·커뮤니티·친구는 아직 미구현.
+- 기준: 2026-11-06, `0003_reviews`.
+- 업무 테이블 8개 + 검색 집계 뷰 1개 + Alembic 관리 테이블 1개. 전체 105개 컬럼.
+- 목표 17개 테이블의 전체 설계와 다르다. 향미 모델·3D 좌표 저장, 개인 기록(스캔 이력·보관함), 커뮤니티·친구는 아직 미구현.
+- 리뷰 정책·API는 [리뷰·향미 집계 명세](reviews-flavor-api.md)를 따른다.
 - PK: 기본키, FK: 외래키, UK: 고유값. NULL은 정보 없음/미발생 상태를 허용한다.
 - `social_accounts(provider, provider_subject)`와 `product_sources(source_name, source_key)`는 두 컬럼 조합이 고유하다.
-- `refresh_sessions.replaced_by_id`는 현재 FK가 아니다. 회원-상품 연결도 아직 없다.
+- `refresh_sessions.replaced_by_id`는 현재 FK가 아니다. 회원-상품 연결은 `product_reviews`(사용자·상품당 1행)뿐이다.
 - `product_term_stats`는 저장된 집계 결과이며 상품 FK는 없다.
 - 시간 컬럼의 TIMESTAMPTZ는 시간대 정보를 다루는 타입이다. 앱은 UTC 기준으로 저장/표시 변환한다.
 
@@ -87,6 +88,37 @@ erDiagram
         timestamptz created_at "NOT NULL"
         timestamptz updated_at "NOT NULL"
     }
+    product_reviews {
+        uuid id PK "NOT NULL"
+        varchar(36) user_id FK "NOT NULL"
+        text product_id FK "NOT NULL"
+        varchar(8) review_type "NOT NULL"
+        text body "NULL 허용"
+        integer content_version "NOT NULL"
+        varchar(16) analysis_status "NOT NULL"
+        integer analysis_attempts "NOT NULL"
+        text analysis_error_code "NULL 허용"
+        timestamptz analysis_requested_at "NULL 허용"
+        timestamptz analyzed_at "NULL 허용"
+        timestamptz created_at "NOT NULL"
+        timestamptz updated_at "NOT NULL"
+    }
+    flavor_observations {
+        uuid id PK "NOT NULL"
+        text product_id FK "NOT NULL"
+        varchar(20) source_type "NOT NULL"
+        uuid review_id FK, UK "NULL 허용"
+        text source_key "NULL 허용"
+        smallint sweetness "NULL 허용; 이하 15개 향미 항목 동일"
+        smallint peaty_smoky "NULL 허용"
+        integer review_content_version "NULL 허용"
+        text model_name "NULL 허용"
+        text prompt_version "NULL 허용"
+        varchar(64) input_hash "NULL 허용"
+        jsonb evidence "NOT NULL"
+        timestamptz created_at "NOT NULL"
+        timestamptz updated_at "NOT NULL"
+    }
     product_term_stats {
         text token UK "NULL 허용"
         bigint document_frequency "NULL 허용"
@@ -99,8 +131,12 @@ erDiagram
     users ||..o{ email_verifications : user_id
     users ||..o{ refresh_sessions : user_id
     products ||..o{ product_sources : product_id
+    users ||..o{ product_reviews : user_id
+    products ||..o{ product_reviews : product_id
+    products ||..o{ flavor_observations : product_id
+    product_reviews |o..o| flavor_observations : review_id
     %% product_term_stats is an aggregate; no foreign key connects it to products.
-    %% replaced_by_id is currently not a foreign key. No users-products FK exists yet.
+    %% replaced_by_id is currently not a foreign key.
 ```
 
 ## users — 회원
@@ -206,6 +242,49 @@ erDiagram
 
 - FK: `product_id` → `products(id)`, 삭제 규칙 `CASCADE`.
 
+## product_reviews — 사용자 리뷰
+
+| 컬럼 | 실제 DB 타입 | 키 | NULL 허용 | 설명 |
+|---|---|---|---|---|
+| `id` | `uuid` | PK | 아니오 | 리뷰 ID. |
+| `user_id` | `varchar(36)` | FK | 아니오 | 작성자. users.id 참조, 회원 삭제 시 CASCADE. |
+| `product_id` | `text` | FK | 아니오 | 리뷰 상품. products.id 참조, 리뷰가 있으면 상품 삭제 RESTRICT. |
+| `review_type` | `varchar(8)` | — | 아니오 | short(슬라이더) / long(본문). |
+| `body` | `text` | — | 예 | 긴 리뷰 본문. 짧은 리뷰는 NULL. |
+| `content_version` | `integer` | — | 아니오 | 본문·작성 방식이 바뀔 때마다 증가. 늦은 분석 결과 차단용. |
+| `analysis_status` | `varchar(16)` | — | 아니오 | not_required / pending / processing / succeeded / no_flavor / failed. |
+| `analysis_attempts` | `integer` | — | 아니오 | 긴 리뷰 분석 시도 수. |
+| `analysis_error_code` | `text` | — | 예 | 마지막 분석 실패 코드. |
+| `analysis_requested_at` | `timestamptz` | — | 예 | 분석 대기 시작 시각. |
+| `analyzed_at` | `timestamptz` | — | 예 | 분석 완료 시각. |
+| `created_at` | `timestamptz` | — | 아니오 | 작성 시각. |
+| `updated_at` | `timestamptz` | — | 아니오 | 수정 시각. |
+
+- `UNIQUE(user_id, product_id)`: 사용자당 상품 리뷰 1개. `UNIQUE(id, product_id)`: 평가 행의 복합 FK 대상.
+- CHECK: 짧은 리뷰는 본문 NULL·`not_required`, 긴 리뷰는 공백 아닌 본문·분석 상태 필수.
+
+## flavor_observations — 향미 평가(집계 단위)
+
+| 컬럼 | 실제 DB 타입 | 키 | NULL 허용 | 설명 |
+|---|---|---|---|---|
+| `id` | `uuid` | PK | 아니오 | 평가 ID. |
+| `product_id` | `text` | FK | 아니오 | 평가 대상 상품. products.id 참조, CASCADE. |
+| `source_type` | `varchar(20)` | — | 아니오 | short_review / long_review_llm / product_ai. 모두 가중치 1. |
+| `review_id` | `uuid` | FK, UK | 예 | 리뷰 기반 평가의 리뷰. (review_id, product_id) → product_reviews(id, product_id), CASCADE. |
+| `source_key` | `text` | — | 예 | 상품 AI 평가 식별자. product_ai만 필수. |
+| `sweetness` ~ `peaty_smoky` | `smallint` ×15 | — | 예 | `flavor/axes.py` 순서의 15개 항목, 0~10. NULL은 평가하지 않음. |
+| `review_content_version` | `integer` | — | 예 | 긴 리뷰 분석 시점의 content_version. |
+| `model_name` | `text` | — | 예 | LLM 모델. LLM 출처는 필수. |
+| `prompt_version` | `text` | — | 예 | 프롬프트 버전. LLM 출처는 필수. |
+| `input_hash` | `varchar(64)` | — | 예 | 분석 입력의 SHA-256. |
+| `evidence` | `jsonb` | — | 아니오 | 항목별 근거. 객체만 허용. |
+| `created_at` | `timestamptz` | — | 아니오 | 생성 시각. |
+| `updated_at` | `timestamptz` | — | 아니오 | 교체 시각. |
+
+- 부분 UNIQUE `(product_id, source_key) WHERE source_type='product_ai'`. 인덱스 `(product_id, source_type)`.
+- CHECK: 모든 항목이 NULL인 행 금지, 출처별 review_id/source_key/review_content_version 일치.
+- 항목별 평균은 저장하지 않고 이 테이블의 SUM/COUNT로 계산한다.
+
 ## product_term_stats — 전역 검색 통계 · 집계 뷰
 
 | 컬럼 | 실제 DB 타입 | 키 | NULL 허용 | 설명 |
@@ -219,4 +298,4 @@ erDiagram
 
 | 컬럼 | 실제 DB 타입 | 키 | NULL 허용 | 설명 |
 |---|---|---|---|---|
-| `version_num` | `varchar(32)` | PK | 아니오 | 현재 적용된 Alembic revision. 현재 값은 0002_products. |
+| `version_num` | `varchar(32)` | PK | 아니오 | 현재 적용된 Alembic revision. 현재 값은 0003_reviews. |
