@@ -595,3 +595,31 @@ def test_import_skips_changed_descriptions_and_rejects_ungrounded_evidence(clien
         with pg_sessions() as db:
             service.put_product_ai_observation(db, "p1", "description", {"sweetness": 11}, model_name="m",
                                                prompt_version="v", input_hash="0" * 64)
+
+
+# ── 상품 기반 추천 API ───────────────────────────────────────────────────
+def test_recommendations_api(client, pg_sessions, tmp_path):
+    with pg_sessions.begin() as db:
+        for pid, name, category in [("p3", "Peated Twin", "위스키"), ("p4", "Smoky Beer", "맥주"), ("p5", "Sweet Wine", "와인")]:
+            db.execute(text("INSERT INTO products(id,name,category,source) VALUES (:i,:n,:c,'test')"),
+                       {"i": pid, "n": name, "c": category})
+    for pid, scores in [("p1", dict(peaty_smoky=9, finish=8, sweetness=3)), ("p3", dict(peaty_smoky=8, finish=7, sweetness=3)),
+                        ("p4", dict(peaty_smoky=8, finish=6, sweetness=2)), ("p5", dict(sweetness=9, fruity=8, acidity=5))]:
+        add_product_ai(pg_sessions, pid, **scores)
+    users = [make_user(pg_sessions, f"rec{i}")[1] for i in range(3)]
+    for auth_header in users:
+        client.post("/v1/products/p3/reviews", json=short(peaty_smoky=8, finish=7, sweetness=3), headers=auth_header)
+
+    body = client.get("/v1/products/p1/recommendations").json()
+    assert body["status"] == "ok" and body["base"]["known_axes"] == 3 and body["base"]["includes_ai"] is True
+    ids = [item["product"]["id"] for item in body["items"]]
+    assert ids == ["p3", "p4"]                       # 리뷰 3개인 p3 우선, 단맛 와인 p5는 피트 정보가 없어 제외
+    first, second = body["items"]
+    assert first["insufficient_reviews"] is False and first["user_review_count"] == 3 and first["includes_ai"] is True
+    assert second["cross_category"] is True and second["insufficient_reviews"] is True
+    assert first["reasons"][0]["axis"] in {"peaty_smoky", "finish", "sweetness"} and first["reason_text"]
+    assert body["settings"] == {"min_common_axes": 3, "min_user_reviews": 3, "min_similarity": 0.7}
+
+    assert client.get("/v1/products/p2/recommendations").json()["status"] == "insufficient_flavor_data"
+    assert client.get("/v1/products/gone/recommendations").status_code == 404
+    assert client.get("/v1/products/p1/recommendations", params={"limit": 31}).status_code == 422

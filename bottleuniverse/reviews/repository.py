@@ -118,3 +118,41 @@ def aggregate_product_flavor(db: Session, product_id: str) -> FlavorAggregate:
     counts = {axis: int(row[i * 2 + 1]) for i, axis in enumerate(AXES)}
     review_count = db.scalar(select(func.count()).select_from(ProductReview).where(ProductReview.product_id == product_id))
     return FlavorAggregate(sums, counts, int(row[-2]), int(row[-1]), int(review_count))
+
+
+@dataclass
+class FlavorProfile:
+    product_id: str
+    name: str
+    brand: str
+    category: str
+    averages: dict[str, float]          # 평가가 있는 항목만
+    counts: dict[str, int]
+    user_review_count: int
+    ai_evaluation_count: int
+
+
+def active_flavor_profiles(db: Session) -> list[FlavorProfile]:
+    """정상 등록 상품 중 향미 평가가 있는 상품의 항목별 평균·평가 수. aggregate_product_flavor와 같은 SUM/COUNT 규칙."""
+    obs = FlavorObservation.__table__.c
+    columns = [obs.product_id, CatalogProduct.name, CatalogProduct.brand, CatalogProduct.category]
+    for axis in AXES:
+        columns += [func.sum(obs[axis]), func.count(obs[axis])]
+    columns += [func.count(case((obs.source_type.in_(USER_SOURCE_TYPES), 1))),
+                func.count(case((obs.source_type == SOURCE_PRODUCT_AI, 1)))]
+    rows = db.execute(
+        select(*columns)
+        .join(CatalogProduct, CatalogProduct.id == obs.product_id)
+        .where(CatalogProduct.is_active.is_(True))
+        .group_by(obs.product_id, CatalogProduct.name, CatalogProduct.brand, CatalogProduct.category)
+    ).all()
+    profiles = []
+    for row in rows:
+        averages, counts = {}, {}
+        for index, axis in enumerate(AXES):
+            total, count = row[4 + index * 2], int(row[5 + index * 2])
+            if count:
+                averages[axis] = int(total) / count
+                counts[axis] = count
+        profiles.append(FlavorProfile(row[0], row[1], row[2] or "", row[3], averages, counts, int(row[-2]), int(row[-1])))
+    return profiles
