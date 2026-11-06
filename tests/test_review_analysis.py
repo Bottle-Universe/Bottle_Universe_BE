@@ -14,7 +14,7 @@ BODY = "꿀처럼 달고   은은한 Vanilla 향. 탄산은 전혀 없어요."
 
 
 def raw(**items):
-    return {axis: dict(zip(("score", "evidence"), items.get(axis, (None, None)))) for axis in AXES}
+    return {"flavors": [{"axis": axis, "score": score, "evidence": quote} for axis, (score, quote) in items.items()]}
 
 
 def test_only_scores_quoted_from_the_review_are_kept():
@@ -31,16 +31,35 @@ def test_only_scores_quoted_from_the_review_are_kept():
     assert set(result.evidence) == {"sweetness", "woody_vanilla", "carbonation"}
 
 
+def test_empty_list_means_no_flavor_and_duplicates_keep_the_first():
+    assert all(v is None for v in ground_scores(BODY, {"flavors": []}).scores.values())
+    result = ground_scores(BODY, {"flavors": [{"axis": "sweetness", "score": 7, "evidence": "꿀처럼 달고"},
+                                              {"axis": "sweetness", "score": 2, "evidence": "꿀처럼 달고"}]})
+    assert result.scores["sweetness"] == 7
+
+
 @pytest.mark.parametrize("bad", [raw(sweetness=(11, "꿀처럼 달고")), raw(sweetness=(True, "꿀처럼 달고")),
-                                 raw(sweetness=("7", "꿀처럼 달고")), {"sweetness": {"score": 1, "evidence": "꿀"}}, []])
+                                 raw(sweetness=("7", "꿀처럼 달고")), raw(unknown_axis=(3, "꿀처럼 달고")),
+                                 {"sweetness": {"score": 1, "evidence": "꿀"}}, {"flavors": ["x"]}, []])
 def test_malformed_output_is_rejected(bad):
     with pytest.raises(AnalysisError) as error:
         ground_scores(BODY, bad)
     assert error.value.code == "invalid_llm_output" and not error.value.retryable
 
 
-def test_schema_covers_every_axis_without_extra_keys():
-    assert OUTPUT_SCHEMA["required"] == AXES and OUTPUT_SCHEMA["additionalProperties"] is False
+def _count_unions(node):
+    if isinstance(node, dict):
+        own = int("anyOf" in node or "oneOf" in node or isinstance(node.get("type"), list))
+        return own + sum(_count_unions(v) for v in node.values())
+    if isinstance(node, list):
+        return sum(_count_unions(v) for v in node)
+    return 0
+
+
+def test_schema_fits_structured_output_limits():
+    item = OUTPUT_SCHEMA["properties"]["flavors"]["items"]
+    assert item["properties"]["axis"]["enum"] == AXES and item["additionalProperties"] is False
+    assert _count_unions(OUTPUT_SCHEMA) <= 16  # Anthropic: union 타입 파라미터 16개 한도
 
 
 class FakeMessages:
@@ -69,7 +88,7 @@ def test_claude_request_uses_structured_output_and_records_serving_model():
     client, messages = client_for(response(raw(sweetness=(7, "꿀처럼 달고")), model="claude-opus-4-8"))
     result = ClaudeReviewAnalyzer("claude-opus-5-5", client=client).analyze(BODY, "위스키")
     assert result.scores["sweetness"] == 7 and result.model_name == "claude-opus-4-8"
-    assert result.prompt_version == "review-flavor-v1"
+    assert result.prompt_version == "review-flavor-v2"
     call = messages.calls[0]
     assert call["model"] == "claude-opus-5-5" and "tool_choice" not in call and "tools" not in call
     assert call["output_config"]["format"] == {"type": "json_schema", "schema": OUTPUT_SCHEMA}

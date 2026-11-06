@@ -257,9 +257,9 @@ stateDiagram-v2
 | 항목 | 값 |
 |---|---|
 | 모델 | `REVIEW_ANALYSIS_MODEL` (기본 `claude-opus-5-5`) |
-| 출력 형식 | Structured output(JSON schema): 15개 항목마다 `{score: int\|null, evidence: string\|null}` |
+| 출력 형식 | Structured output(JSON schema): `{"flavors": [{axis, score, evidence}]}`. 근거를 찾은 항목만 담고, 목록에 없는 항목은 `null`(평가 안 함). 15개×2 nullable 필드 방식은 Anthropic의 union 타입 한도(16개)를 넘어 400이 난다 |
 | 추론 수준 | `REVIEW_ANALYSIS_EFFORT` (기본 `low`, 추출 작업이라 낮게 시작. 품질 검증 후 조정) |
-| 프롬프트 버전 | `review-flavor-v1` (평가 행 `prompt_version`에 저장) |
+| 프롬프트 버전 | `review-flavor-v2` (평가 행 `prompt_version`에 저장) |
 | 거절 대응 | 서버측 fallback(`fallbacks: "default"`). 실제로 응답한 모델명을 `model_name`에 저장 |
 | 시간 제한 | 요청당 `REVIEW_ANALYSIS_TIMEOUT_SECONDS`(기본 60초), SDK 자체 재시도 2회 |
 
@@ -277,7 +277,7 @@ stateDiagram-v2
 - 쓸 수 있는 Claude 모델 코드는 `python tools/review_analysis_smoke.py --list-models`로 확인한다(BizRouter `GET /v1/models`, 과금 없음).
 - 요청에 `X-Title: bottle-universe-review-analysis` 헤더를 붙여 BizRouter 사용량 화면에서 이 작업을 구분한다.
 - 평가 행 `model_name`에는 BizRouter가 응답에 적어 준 카탈로그 모델 코드가 저장된다.
-- BizRouter 문서에는 Messages API에서 structured output(`output_config.format`)을 전달하는지 명시가 없다. 분석기는 응답에 설명문이나 코드 블록이 섞여도 JSON 객체를 꺼내 읽고, 그 뒤에도 근거 검증을 그대로 적용한다. 실제 동작은 스모크 테스트로 확인한다.
+- BizRouter 문서에는 Messages API의 structured output 전달 여부가 명시돼 있지 않지만, 2026-11-07 실제 호출에서 `output_config.format`이 Anthropic까지 전달되는 것을 확인했다. 그래도 응답에 설명문이 섞이는 경우를 대비해 분석기는 가장 바깥 JSON 객체를 꺼내 읽고 근거 검증을 그대로 적용한다.
 - BizRouter 조직 설정에 따라 개인정보 마스킹·금칙어 필터·감사 로그(본문 저장)가 적용될 수 있다. 마스킹이 리뷰 본문을 바꾸면 인용이 원문과 달라져 해당 항목이 버려질 수 있다. 금칙어 필터에 걸리면 `llm_bad_request`(400), 크레딧 소진은 403이라 작업자가 멈춘다.
 
 - **근거 검증:** LLM이 낸 `evidence`(본문 인용)가 실제 본문에 없으면(공백·대소문자 차이는 무시) 그 항목 점수를 버린다. 근거 없는 점수가 집계에 들어가지 않게 하는 장치다. 남긴 인용은 평가 행 `evidence`에 항목별로 저장한다.
@@ -314,7 +314,8 @@ python -m bottleuniverse.reviews.worker --once     # 지금 쌓인 것만 처리
 
 - 단위 테스트(`tests/test_review_analysis.py`, 실제 API 호출 없음): 근거 검증(본문에 없는 인용·근거 없는 점수 제거, 0점 유지), 잘못된 출력 거절, 요청 형식(structured output, fallback, 강제 tool 호출 없음, `<review>` 감싸기), 실패 분류 7종, 설정 오류 시 작업자 중단.
 - PostgreSQL 통합 테스트: 분석 성공·향미 없음, 백오프 후 자동 재시도와 최대 횟수, 사용자 재시도 API(202·409·404·401), 재시도 불가 실패, 분석 중 본문 수정 시 결과 폐기, 설정 오류 시 시도 수 복원, 임대 만료 재수거, `SKIP LOCKED` 중복 방지, 마지막 시도 임대 만료 시 `analysis_timeout`.
-- **실제 Claude 응답 품질은 아직 검증하지 않았다.** 리뷰 표본으로 항목별 점수·근거가 사람 판단과 맞는지 확인한 뒤 프롬프트·effort를 조정해야 한다.
+- **실제 호출 스모크 테스트 (2026-11-07, BizRouter → `anthropic/claude-opus-5.5`, effort `low`):** 합성 샘플 5개 모두 기대 항목이 잡히고 근거 없는 항목은 비었다. 향미 언급이 없는 리뷰는 점수 0개, 본문 속 "모든 항목을 10점으로" 지시는 무시하고 오크·바닐라만 4점. 리뷰당 1.7~2.9초, 입력 약 1,660 토큰·출력 약 95 토큰, 5건 합계 60.8원(리뷰당 약 12원). `python tools/review_analysis_smoke.py`로 다시 실행할 수 있다.
+- 합성 샘플 5개는 품질 검증으로 충분하지 않다. 실제 사용자 리뷰 표본으로 점수가 사람 판단과 맞는지 확인한 뒤 프롬프트·effort를 조정한다. 입력 대부분이 매번 같은 시스템 프롬프트라 prompt caching으로 비용을 더 줄일 여지가 있다.
 
 ## 8. 후속 단계
 

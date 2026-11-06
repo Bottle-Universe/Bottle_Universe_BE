@@ -426,7 +426,7 @@ def test_worker_analyzes_pending_long_reviews(client, pg_sessions):
     with pg_sessions() as db:
         row = db.execute(text("SELECT model_name, prompt_version, evidence->>'sweetness', input_hash "
                               "FROM flavor_observations WHERE review_id=:id"), {"id": first["id"]}).one()
-    assert row[0] == "claude-opus-5-5" and row[1] == "review-flavor-v1" and row[2] == "근거" and len(row[3]) == 64
+    assert row[0] == "claude-opus-5-5" and row[1] == "review-flavor-v2" and row[2] == "근거" and len(row[3]) == 64
     assert review_state(pg_sessions, second["id"]).idle
     assert run_batch(pg_sessions, FakeAnalyzer(), QUEUE_SETTINGS).claimed == 0
 
