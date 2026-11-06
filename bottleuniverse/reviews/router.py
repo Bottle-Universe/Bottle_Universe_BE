@@ -113,6 +113,15 @@ def delete_my_review(product_id: str, user: User = Depends(current_user), db: Se
     return Response(status_code=204)
 
 
+@router.post("/products/{product_id}/reviews/me/analysis/retry", response_model=ReviewOut, status_code=202)
+def retry_my_review_analysis(product_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """분석이 실패한(analysis.status=failed) 긴 리뷰를 다시 분석 대기열에 넣는다."""
+    try:
+        return review_out(service.retry_review_analysis(db, user, product_id))
+    except service.ReviewError as exc:
+        _raise(exc)
+
+
 @router.get("/users/me/reviews", response_model=ReviewPageOut)
 def list_my_reviews(limit: int = Limit, cursor: Optional[str] = Query(default=None, max_length=200),
                     user: User = Depends(current_user), db: Session = Depends(get_db)):

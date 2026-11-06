@@ -35,6 +35,7 @@ MESSAGES = {
     "review_not_found": "Review was not found",
     "review_already_exists": "You have already reviewed this product; update your review instead",
     "invalid_cursor": "Pagination cursor is invalid",
+    "analysis_not_retryable": "Only a long review whose analysis failed can be retried",
 }
 
 
