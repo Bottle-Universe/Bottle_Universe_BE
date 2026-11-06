@@ -143,12 +143,34 @@ erDiagram
 
     product_reviews {
         uuid id PK "NOT NULL"
-        varchar(36) user_id FK "NOT NULL"
-        text product_id FK "NOT NULL"
-        numeric rating "NOT NULL; numeric(2,1); 0.5~5.0, 0.5 단위"
-        text body "NOT NULL; 최대 5,000자; 평점만 등록 가능"
+        varchar(36) user_id FK "NOT NULL; UNIQUE(user_id, product_id)"
+        text product_id FK "NOT NULL; RESTRICT"
+        varchar(8) review_type "NOT NULL; short/long"
+        text body "NULL; 긴 리뷰 본문만"
+        integer content_version "NOT NULL; 본문·방식 변경 시 증가"
+        varchar(16) analysis_status "NOT NULL; not_required/pending/processing/succeeded/no_flavor/failed"
+        integer analysis_attempts "NOT NULL"
+        text analysis_error_code "NULL"
+        timestamptz analysis_requested_at "NULL"
+        timestamptz analyzed_at "NULL"
         timestamptz created_at "NOT NULL; 생성 시각"
-        timestamptz updated_at "NOT NULL; 수정 시각; UPDATE 때 애플리케이션에서 갱신"
+        timestamptz updated_at "NOT NULL; 수정 시각"
+    }
+
+    flavor_observations {
+        uuid id PK "NOT NULL"
+        text product_id FK "NOT NULL"
+        varchar(20) source_type "NOT NULL; short_review/long_review_llm/product_ai"
+        uuid review_id FK "NULL; UNIQUE; (review_id, product_id) 복합 FK"
+        text source_key "NULL; product_ai 식별자"
+        smallint sweetness_to_peaty_smoky "NULL; 15개 항목 컬럼, 0~10"
+        integer review_content_version "NULL"
+        text model_name "NULL; LLM 출처 필수"
+        text prompt_version "NULL; LLM 출처 필수"
+        varchar(64) input_hash "NULL"
+        jsonb evidence "NOT NULL"
+        timestamptz created_at "NOT NULL"
+        timestamptz updated_at "NOT NULL"
     }
 
     posts {
@@ -209,6 +231,8 @@ erDiagram
     products ||--o{ user_products : collected_product
     users ||..o{ product_reviews : review_author
     products ||..o{ product_reviews : reviewed_product
+    products ||..o{ flavor_observations : observed_product
+    product_reviews |o..o| flavor_observations : review_observation
     users |o..o{ posts : post_author
     products |o..o{ posts : post_product
     posts ||..o{ comments : comment_post
@@ -224,6 +248,6 @@ erDiagram
     classDef existing fill:#eff6ff,stroke:#3b82f6,color:#172554
     classDef extended fill:#fff7ed,stroke:#f59e0b,color:#431407
     classDef planned fill:#ecfdf5,stroke:#10b981,color:#052e16
-    class users,social_accounts,email_verifications,products,product_sources existing
+    class users,social_accounts,email_verifications,products,product_sources,product_reviews,flavor_observations existing
     class refresh_sessions extended
-    class refresh_session_families,flavor_models,product_flavors,scan_histories,user_products,product_reviews,posts,comments,post_likes,friend_connections,user_blocks planned
+    class refresh_session_families,flavor_models,product_flavors,scan_histories,user_products,posts,comments,post_likes,friend_connections,user_blocks planned

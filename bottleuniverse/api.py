@@ -27,6 +27,7 @@ from .extractor import default_extractor
 from .enricher import default_enricher
 from .flavor import default_flavor_service
 from .auth.router import router as auth_router
+from .reviews.router import router as review_router
 from .auth.config import get_auth_settings
 from .errors import ERROR_RESPONSES, register_error_handlers
 
@@ -52,12 +53,13 @@ app = FastAPI(title="바틀 유니버스 API", version="0.2.0", lifespan=lifespa
 cors_origins = tuple(get_auth_settings().allowed_cors_origins())
 register_error_handlers(app, cors_origins=cors_origins)
 app.include_router(auth_router)
+app.include_router(review_router)
 
 # 프론트(로컬 개발 서버 등)에서 호출 가능하도록 CORS 허용
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
 

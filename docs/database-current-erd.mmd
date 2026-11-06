@@ -73,6 +73,37 @@ erDiagram
         timestamptz created_at "NOT NULL"
         timestamptz updated_at "NOT NULL"
     }
+    product_reviews {
+        uuid id PK "NOT NULL"
+        varchar(36) user_id FK "NOT NULL"
+        text product_id FK "NOT NULL"
+        varchar(8) review_type "NOT NULL"
+        text body "NULL 허용"
+        integer content_version "NOT NULL"
+        varchar(16) analysis_status "NOT NULL"
+        integer analysis_attempts "NOT NULL"
+        text analysis_error_code "NULL 허용"
+        timestamptz analysis_requested_at "NULL 허용"
+        timestamptz analyzed_at "NULL 허용"
+        timestamptz created_at "NOT NULL"
+        timestamptz updated_at "NOT NULL"
+    }
+    flavor_observations {
+        uuid id PK "NOT NULL"
+        text product_id FK "NOT NULL"
+        varchar(20) source_type "NOT NULL"
+        uuid review_id FK, UK "NULL 허용"
+        text source_key "NULL 허용"
+        smallint sweetness "NULL 허용; 이하 15개 향미 항목 동일"
+        smallint peaty_smoky "NULL 허용"
+        integer review_content_version "NULL 허용"
+        text model_name "NULL 허용"
+        text prompt_version "NULL 허용"
+        varchar(64) input_hash "NULL 허용"
+        jsonb evidence "NOT NULL"
+        timestamptz created_at "NOT NULL"
+        timestamptz updated_at "NOT NULL"
+    }
     product_term_stats {
         text token UK "NULL 허용"
         bigint document_frequency "NULL 허용"
@@ -85,5 +116,9 @@ erDiagram
     users ||..o{ email_verifications : user_id
     users ||..o{ refresh_sessions : user_id
     products ||..o{ product_sources : product_id
+    users ||..o{ product_reviews : user_id
+    products ||..o{ product_reviews : product_id
+    products ||..o{ flavor_observations : product_id
+    product_reviews |o..o| flavor_observations : review_id
     %% product_term_stats is an aggregate; no foreign key connects it to products.
-    %% replaced_by_id is currently not a foreign key. No users-products FK exists yet.
+    %% replaced_by_id is currently not a foreign key.

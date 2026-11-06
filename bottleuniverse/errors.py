@@ -31,6 +31,10 @@ MESSAGES = {
     "catalog_unavailable": "Product catalog is unavailable",
     "flavor_space_not_built": "Flavor space has not been built",
     "text_or_scores_required": "Text or scores are required",
+    "product_not_found": "Product was not found or is not available for reviews",
+    "review_not_found": "Review was not found",
+    "review_already_exists": "You have already reviewed this product; update your review instead",
+    "invalid_cursor": "Pagination cursor is invalid",
 }
 
 

@@ -2,7 +2,7 @@
 
 - 작성일: 2026-10-06
 - 문서 성격: **구현 기준으로 정한 목표 스펙**. 적용된 상품·출처 영역과 향후 인증 보강·향미·개인 기록·커뮤니티 계획을 구분한다.
-- 적용 현황(2026-11-01): 인증 4개 + 상품·출처 2개와 검색 통계 materialized view 구현. 목표: 업무 테이블 17개 + 검색 통계 materialized view 1개. 상품 구현 기준과 검증 결과는 [실행 가이드](product-catalog.md)를 따른다.
+- 적용 현황(2026-11-06): 인증 4개 + 상품·출처 2개 + 리뷰·향미 평가 2개와 검색 통계 materialized view 구현. 목표: 업무 테이블 17개 + 검색 통계 materialized view 1개. 상품 구현 기준과 검증 결과는 [실행 가이드](product-catalog.md)를 따른다.
 - 앞선 [전체 구성 계획](database-design-plan.md)의 타입·정책 선택을 이 문서에서 구체화한다. 기존 인증·소셜 API 계약은 유지한다.
 - [컬럼 포함 전체 Mermaid 원본](database-erd.mmd). 아래 관계도는 개요이며, 이어지는 테이블 명세가 SQL 타입·NULL·default·복합 제약의 기준이다.
 
@@ -21,7 +21,7 @@
 | 상품 PK | TEXT, 기존 정상 CSV ID 유지 |
 | 복합 PK | 향미 결과·보관함·좋아요·친구·차단 관계 |
 | 시간 | TIMESTAMPTZ 기본 정밀도 6. 저장/DB session UTC, 표시 시간대는 클라이언트 처리 |
-| 평점 | 사용자 리뷰 0.5~5.0의 0.5 단위. 외부 평점은 원본 값 + 최대 척도를 별도 보관 |
+| 평점 | 사용자 별점·만족도는 수집하지 않음. 사용자 향미 점수는 항목별 0~10 정수(NULL=평가 안 함). 외부 평점은 원본 값 + 최대 척도를 별도 보관 |
 | 확장 | 향미 단계에서 `vector`; 이름 유사도 검색이 필요할 때 `pg_trgm` |
 | 검색 | `simple` tsvector + GIN, 기존 별칭·오탈자 정규화. 전역 DF 통계 별도 집계 |
 | 향미 | 원본 JSONB 15축, 결측 채움 VECTOR(15), 표시 좌표 VECTOR(3), 모델 버전 별도 관리 |
@@ -43,7 +43,7 @@
 
 `||`: 정확히 하나, `|o`/`o|`: 없거나 하나, `o{`: 0개 이상. PK는 기본키, FK는 외래키, UK는 단일 고유키다. 복합 UNIQUE는 여러 컬럼 전체 조합에 적용되므로 개별 컬럼에 UK로 표시하지 않는다. 실선은 FK가 자식 PK를 구성하는 관계, 점선은 비식별 관계다. [Mermaid ERD 표기](https://mermaid.js.org/syntax/entityRelationshipDiagram.html)
 
-파랑은 구현된 인증·상품 테이블, 주황은 향후 family/FK를 보강할 refresh_sessions, 초록은 아직 구현하지 않은 신규 테이블이다. 색상은 테이블의 존재 상태를 구분하며 목표 CHECK/default까지 이미 적용됐다는 뜻은 아니다.
+파랑은 구현된 인증·상품·리뷰 테이블, 주황은 향후 family/FK를 보강할 refresh_sessions, 초록은 아직 구현하지 않은 신규 테이블이다. 색상은 테이블의 존재 상태를 구분하며 목표 CHECK/default까지 이미 적용됐다는 뜻은 아니다.
 
 ```mermaid
 erDiagram
@@ -64,6 +64,8 @@ erDiagram
     products ||--o{ user_products : collected_product
     users ||..o{ product_reviews : review_author
     products ||..o{ product_reviews : reviewed_product
+    products ||..o{ flavor_observations : observed_product
+    product_reviews |o..o| flavor_observations : review_observation
     users |o..o{ posts : post_author
     products |o..o{ posts : post_product
     posts ||..o{ comments : comment_post
@@ -79,9 +81,9 @@ erDiagram
     classDef existing fill:#eff6ff,stroke:#3b82f6,color:#172554
     classDef extended fill:#fff7ed,stroke:#f59e0b,color:#431407
     classDef planned fill:#ecfdf5,stroke:#10b981,color:#052e16
-    class users,social_accounts,email_verifications,products,product_sources existing
+    class users,social_accounts,email_verifications,products,product_sources,product_reviews,flavor_observations existing
     class refresh_sessions extended
-    class refresh_session_families,flavor_models,product_flavors,scan_histories,user_products,product_reviews,posts,comments,post_likes,friend_connections,user_blocks planned
+    class refresh_session_families,flavor_models,product_flavors,scan_histories,user_products,posts,comments,post_likes,friend_connections,user_blocks planned
 ```
 
 ## 3. 테이블 상세
@@ -503,39 +505,16 @@ NULL의 `아니오`는 NOT NULL이다. 표의 default와 신규 CHECK/FK는 목�
 
 - 관심과 마셔 봄은 독립 상태다. 둘 다 해제하면 관계 행을 제거한다. 최초 관심 표시만으로 마셔 봄을 기록하지 않는다.
 
-### 3.12. `product_reviews`
+### 3.12. `product_reviews` · `flavor_observations`
 
-- 상태: 신규
-- 용도: 상품별 사용자 리뷰와 5점 평점
+- 상태: **구현됨** (`0003_reviews`, 2026-11-06). 별점·만족도는 수집하지 않는다(과거 0.5~5.0 평점 제안 폐기).
+- 상세 컬럼·제약·API는 [리뷰·향미 집계 명세](reviews-flavor-api.md)를 기준으로 한다.
 
-| 컬럼 | SQL 타입 | 키 | NULL | default | 설명 |
-|---|---|---|---|---|---|
-| `id` | `UUID` | PK | 아니오 | `gen_random_uuid()` | — |
-| `user_id` | `VARCHAR(36)` | FK | 아니오 | — | — |
-| `product_id` | `TEXT` | FK | 아니오 | — | — |
-| `rating` | `NUMERIC(2,1)` | — | 아니오 | — | 0.5~5.0, 0.5 단위 |
-| `body` | `TEXT` | — | 아니오 | `''` | 최대 5,000자; 평점만 등록 가능 |
-| `created_at` | `TIMESTAMPTZ` | — | 아니오 | `CURRENT_TIMESTAMP` | 생성 시각 |
-| `updated_at` | `TIMESTAMPTZ` | — | 아니오 | `CURRENT_TIMESTAMP` | 수정 시각; UPDATE 때 애플리케이션에서 갱신 |
+요약:
 
-제약:
-
-- `PRIMARY KEY (id)`
-- `UNIQUE (user_id, product_id)`
-- `CHECK (rating BETWEEN 0.5 AND 5.0 AND rating * 2 = trunc(rating * 2))`
-- `CHECK (char_length(body) <= 5000)`
-- `FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE`
-- `FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT`
-
-추가 인덱스:
-
-- `(product_id, created_at DESC, id DESC)`
-- `(user_id, created_at DESC, id DESC)`
-
-업무 규칙:
-
-- 회원당 상품 리뷰 1개를 등록/수정한다. 반복 시음은 tasted_at과 혼동하지 않고 추후 별도 기능으로 설계한다.
-- 외부 products.rating과 별도 집계한다. 평균·좋아요 수를 중복 저장 컬럼으로 선행 추가하지 않는다.
+- `product_reviews`: 사용자·상품당 1행(`UNIQUE(user_id, product_id)`). `review_type`은 `short`(슬라이더) 또는 `long`(본문). 긴 리뷰는 `content_version`·`analysis_status`로 비동기 분석 상태를 관리한다. `user_id` CASCADE, `product_id` RESTRICT.
+- `flavor_observations`: 집계에 들어가는 평가 1건 = 1행. 출처 `short_review`/`long_review_llm`/`product_ai`, 15개 항목 nullable SMALLINT(0~10). 리뷰당 1행(`UNIQUE(review_id)`), 상품 AI 평가는 `(product_id, source_key)`당 1행. LLM 출처는 `model_name`·`prompt_version` 필수.
+- 항목별 평균은 저장하지 않고 `SUM/COUNT`로 조회 때 계산한다. 세 출처 모두 가중치 1, NULL 제외.
 
 ### 3.13. `posts`
 
@@ -757,7 +736,7 @@ CHECK가 다른 테이블 행을 검사한다고 가정하지 않는다. 차단�
 | 1 | products·product_sources·검색 view/인덱스 | 소형 fixture 재적재, CSV report, DB 조회 계약·검색 정확도 |
 | 2 | 기존 인증 제약/default, refresh family/복합 FK | 기존 0001 데이터 검사·체인 backfill, 동시 refresh·인증 소비 |
 | 3 | vector 확장, flavor_models·product_flavors | 15축 결측, 모델별 backfill, active 전환·롤백 |
-| 4 | scan_histories·user_products·product_reviews | 회원별 접근, 중복·수치 제약, 삭제 동작 |
+| 4 | `0003_reviews`: product_reviews·flavor_observations (구현) / scan_histories·user_products (후속) | 회원별 접근, 중복·수치 제약, 삭제 동작, 집계 재계산 |
 | 5 | friends/blocks·posts/comments/likes | 자기 요청, 역방향 중복, 차단 경합, 수락·작성 권한 |
 
 빈 DB → head와 기존 인증 데이터 보유 DB → head를 실제 PostgreSQL에서 검증한다. 이미 적용된 `0001_auth`를 덮어쓰지 않으며 현재 사용자·세션을 임의로 삭제해 제약을 맞추지 않는다.
@@ -912,12 +891,34 @@ erDiagram
 
     product_reviews {
         uuid id PK "NOT NULL"
-        varchar(36) user_id FK "NOT NULL"
-        text product_id FK "NOT NULL"
-        numeric rating "NOT NULL; numeric(2,1); 0.5~5.0, 0.5 단위"
-        text body "NOT NULL; 최대 5,000자; 평점만 등록 가능"
+        varchar(36) user_id FK "NOT NULL; UNIQUE(user_id, product_id)"
+        text product_id FK "NOT NULL; RESTRICT"
+        varchar(8) review_type "NOT NULL; short/long"
+        text body "NULL; 긴 리뷰 본문만"
+        integer content_version "NOT NULL; 본문·방식 변경 시 증가"
+        varchar(16) analysis_status "NOT NULL; not_required/pending/processing/succeeded/no_flavor/failed"
+        integer analysis_attempts "NOT NULL"
+        text analysis_error_code "NULL"
+        timestamptz analysis_requested_at "NULL"
+        timestamptz analyzed_at "NULL"
         timestamptz created_at "NOT NULL; 생성 시각"
-        timestamptz updated_at "NOT NULL; 수정 시각; UPDATE 때 애플리케이션에서 갱신"
+        timestamptz updated_at "NOT NULL; 수정 시각"
+    }
+
+    flavor_observations {
+        uuid id PK "NOT NULL"
+        text product_id FK "NOT NULL"
+        varchar(20) source_type "NOT NULL; short_review/long_review_llm/product_ai"
+        uuid review_id FK "NULL; UNIQUE; (review_id, product_id) 복합 FK"
+        text source_key "NULL; product_ai 식별자"
+        smallint sweetness_to_peaty_smoky "NULL; 15개 항목 컬럼, 0~10"
+        integer review_content_version "NULL"
+        text model_name "NULL; LLM 출처 필수"
+        text prompt_version "NULL; LLM 출처 필수"
+        varchar(64) input_hash "NULL"
+        jsonb evidence "NOT NULL"
+        timestamptz created_at "NOT NULL"
+        timestamptz updated_at "NOT NULL"
     }
 
     posts {
@@ -978,6 +979,8 @@ erDiagram
     products ||--o{ user_products : collected_product
     users ||..o{ product_reviews : review_author
     products ||..o{ product_reviews : reviewed_product
+    products ||..o{ flavor_observations : observed_product
+    product_reviews |o..o| flavor_observations : review_observation
     users |o..o{ posts : post_author
     products |o..o{ posts : post_product
     posts ||..o{ comments : comment_post
@@ -993,7 +996,7 @@ erDiagram
     classDef existing fill:#eff6ff,stroke:#3b82f6,color:#172554
     classDef extended fill:#fff7ed,stroke:#f59e0b,color:#431407
     classDef planned fill:#ecfdf5,stroke:#10b981,color:#052e16
-    class users,social_accounts,email_verifications,products,product_sources existing
+    class users,social_accounts,email_verifications,products,product_sources,product_reviews,flavor_observations existing
     class refresh_sessions extended
-    class refresh_session_families,flavor_models,product_flavors,scan_histories,user_products,product_reviews,posts,comments,post_likes,friend_connections,user_blocks planned
+    class refresh_session_families,flavor_models,product_flavors,scan_histories,user_products,posts,comments,post_likes,friend_connections,user_blocks planned
 ```

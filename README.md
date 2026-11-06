@@ -6,6 +6,7 @@ Bottle Universe의 FastAPI 백엔드입니다. 기존 라벨 인식·상품 매�
 
 - [백엔드 현황 및 구현 로드맵](docs/backend-status-and-roadmap.md)
 - [상품 DB 적재·조회 실행 가이드](docs/product-catalog.md)
+- [사용자 리뷰·향미 집계 명세](docs/reviews-flavor-api.md)
 - [현재 구현된 DB ERD와 전체 컬럼 설명](docs/database-current-schema.md)
 - [현재 DB Mermaid ERD 원본](docs/database-current-erd.mmd)
 - [전체 데이터베이스 구성 계획](docs/database-design-plan.md)
@@ -65,13 +66,25 @@ DB가 비어 있거나 사용할 수 없으면 `/health`는 `degraded`, 검색·
 
 `GOOGLE_REDIRECT_URIS`, `KAKAO_REDIRECT_URIS`, `CORS_ALLOWED_ORIGINS`는 JSON 배열 환경변수입니다. 개발 기본값은 기존 Swagger callback과 provider별 `http://localhost:8081/oauth/{provider}/callback`, CORS는 `http://localhost:8081`입니다. 설정한 목록은 기본값을 대체하고, 허용되지 않은 redirect URI는 provider 교환 전에 `400 invalid_redirect_uri`로 거절합니다. production에는 localhost 기본값을 추가하지 않습니다. 환경변수를 변경하면 서버를 재시작해야 합니다.
 
+## 리뷰·향미 집계 API
+
+| 메서드 | 경로 | 설명 |
+|---|---|---|
+| GET | `/v1/products/{product_id}/reviews` | 상품 리뷰 목록(커서) |
+| POST | `/v1/products/{product_id}/reviews` | 리뷰 작성(짧은 리뷰 또는 긴 리뷰). 로그인 필요 |
+| GET·PUT·DELETE | `/v1/products/{product_id}/reviews/me` | 내 리뷰 조회·교체·삭제 |
+| GET | `/v1/users/me/reviews` | 내 리뷰 목록 |
+| GET | `/v1/products/{product_id}/flavor` | 15개 항목별 평균·평가 수, 리뷰 부족·AI 포함 표시 |
+
+별점·만족도는 받지 않습니다. 짧은 리뷰는 항목별 0~10 정수이며 미입력은 `null`입니다. 세 출처(짧은 리뷰·긴 리뷰 LLM 추출·상품 AI)를 같은 가중치로 `합계/평가 수` 집계합니다. 긴 리뷰 분석 작업자와 추천 API는 후속 단계입니다. 기준값은 `FLAVOR_MIN_USER_REVIEWS`, `RECOMMEND_MIN_COMMON_AXES`(기본 3)로 조정합니다.
+
 ## 검증
 
 ```bash
 pytest
 ```
 
-인증 테스트는 SQLite 격리 DB와 가짜 소셜 프로필을 사용하므로 실제 메일·Google·Kakao 호출을 만들지 않습니다. 상품 PostgreSQL 통합 테스트는 `TEST_DATABASE_URL`을 명시해야 실행되며, 해당 DB 안에 고유 임시 스키마를 만들고 종료 시 제거합니다. 별도 테스트 DB를 사용하세요. CI에서는 일회용 PostgreSQL 서비스에서 모두 실행합니다.
+인증 테스트는 SQLite 격리 DB와 가짜 소셜 프로필을 사용하므로 실제 메일·Google·Kakao 호출을 만들지 않습니다. 상품·리뷰 PostgreSQL 통합 테스트는 `TEST_DATABASE_URL`을 명시해야 실행되며, 해당 DB 안에 고유 임시 스키마를 만들고 종료 시 제거합니다. 별도 테스트 DB를 사용하세요. CI에서는 일회용 PostgreSQL 서비스에서 모두 실행합니다.
 
 ```bash
 TEST_DATABASE_URL=postgresql+psycopg://bottle:bottle@localhost:55435/catalog_test pytest -q
