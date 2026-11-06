@@ -79,7 +79,7 @@ DB가 비어 있거나 사용할 수 없으면 `/health`는 `degraded`, 검색·
 
 별점·만족도는 받지 않습니다. 짧은 리뷰는 항목별 0~10 정수이며 미입력은 `null`입니다. 세 출처(짧은 리뷰·긴 리뷰 LLM 추출·상품 AI)를 같은 가중치로 `합계/평가 수` 집계합니다. 추천 API는 후속 단계입니다.
 
-긴 리뷰는 별도 작업자가 Claude로 분석합니다. API 서버와 같은 `DATABASE_URL`과 Anthropic 자격 증명이 필요합니다. 모델·재시도 설정은 `.env.example`의 `REVIEW_ANALYSIS_*`를 참고하세요.
+긴 리뷰는 별도 작업자가 Claude로 분석합니다. API 서버와 같은 `DATABASE_URL`과 Anthropic 자격 증명이 필요합니다. 모델·재시도 설정은 `.env.example`의 `REVIEW_ANALYSIS_*`를 참고하세요. BizRouter 같은 Anthropic 호환 게이트웨이를 쓰려면 `REVIEW_ANALYSIS_BASE_URL`과 `BIZROUTER_API_KEY`를 설정합니다([명세 7절](docs/reviews-flavor-api.md#bizrouter-경유-선택)).
 
 ```bash
 python -m bottleuniverse.reviews.worker          # 계속 실행

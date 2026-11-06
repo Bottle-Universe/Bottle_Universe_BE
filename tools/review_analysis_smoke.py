@@ -2,6 +2,10 @@
 
     ANTHROPIC_API_KEY=... python tools/review_analysis_smoke.py [--model claude-opus-5-5] [--effort low]
 
+    # BizRouter 등 Anthropic 호환 게이트웨이 (.env의 REVIEW_ANALYSIS_* 설정을 그대로 따른다)
+    BIZROUTER_API_KEY=sk-br-v1-... REVIEW_ANALYSIS_BASE_URL=https://api.bizrouter.ai \
+    REVIEW_ANALYSIS_SERVER_FALLBACK=false python tools/review_analysis_smoke.py --list-models
+
 DB를 쓰지 않는다. 합성 샘플 리뷰를 실제 Claude로 분석해 항목별 점수·근거·버린 항목·토큰 사용량을
 출력하고 reports/review-analysis-smoke.json에 저장한다. 결과는 사람이 직접 보고 맞는지 판단한다.
 """
@@ -9,7 +13,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 import time
 from pathlib import Path
@@ -17,7 +20,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from bottleuniverse.flavor.axes import LABELS  # noqa: E402
-from bottleuniverse.reviews.analysis import AnalysisError, ClaudeReviewAnalyzer  # noqa: E402
+from bottleuniverse.reviews.analysis import AnalysisError, default_analyzer  # noqa: E402
+from bottleuniverse.reviews.config import get_review_settings  # noqa: E402
 
 # 기대값: 사람이 보기에 점수가 나와야 하는 항목(must)과 나오면 안 되는 항목(must_not).
 SAMPLES = [
@@ -54,17 +58,42 @@ class RecordingClient:
         self.beta = _Beta()
 
 
+def list_gateway_models(base_url: str, api_key: str) -> None:
+    """게이트웨이 카탈로그에서 Claude 모델 코드를 출력한다(BizRouter GET /v1/models, 무료)."""
+    import httpx
+
+    response = httpx.get(base_url.rstrip("/") + "/v1/models", headers={"Authorization": f"Bearer {api_key}"}, timeout=30)
+    response.raise_for_status()
+    for model in response.json().get("models", []):
+        if "claude" in model["id"]:
+            print(f"{model['id']:<40} 입력 ${model.get('input_price_per_1m_usd')}/1M · 출력 ${model.get('output_price_per_1m_usd')}/1M"
+                  f" · response_format={model.get('response_format_modes')}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", default=os.getenv("REVIEW_ANALYSIS_MODEL", "claude-opus-5-5"))
-    parser.add_argument("--effort", default=os.getenv("REVIEW_ANALYSIS_EFFORT", "low"))
+    parser.add_argument("--model", help="기본: REVIEW_ANALYSIS_MODEL")
+    parser.add_argument("--effort", help="기본: REVIEW_ANALYSIS_EFFORT")
+    parser.add_argument("--list-models", action="store_true", help="게이트웨이의 Claude 모델 코드만 출력하고 종료")
     parser.add_argument("--report", default="reports/review-analysis-smoke.json")
     args = parser.parse_args()
 
-    import anthropic
+    settings = get_review_settings()
+    if args.list_models:
+        if not settings.review_analysis_base_url or not settings.review_analysis_api_key:
+            print("REVIEW_ANALYSIS_BASE_URL과 REVIEW_ANALYSIS_API_KEY(또는 BIZROUTER_API_KEY)가 필요합니다.")
+            return 2
+        list_gateway_models(settings.review_analysis_base_url, settings.review_analysis_api_key.get_secret_value())
+        return 0
 
-    client = RecordingClient(anthropic.Anthropic(timeout=90.0, max_retries=2))
-    analyzer = ClaudeReviewAnalyzer(args.model, args.effort, client=client)
+    analyzer = default_analyzer()
+    if args.model:
+        analyzer.model = args.model
+    if args.effort:
+        analyzer.effort = args.effort
+    client = analyzer.client = RecordingClient(analyzer.client)
+    endpoint = settings.review_analysis_base_url or "api.anthropic.com"
+    print(f"endpoint={endpoint} model={analyzer.model} effort={analyzer.effort} server_fallback={analyzer.server_fallback}")
     rows, problems = [], 0
     for index, sample in enumerate(SAMPLES, 1):
         started = time.monotonic()
@@ -94,11 +123,13 @@ def main() -> int:
 
     input_tokens = sum(u.input_tokens for u in client.usages)
     output_tokens = sum(u.output_tokens for u in client.usages)
-    print(f"\n호출 {len(client.usages)}회 · 입력 {input_tokens} 토큰 · 출력 {output_tokens} 토큰 · 확인 필요 샘플 {problems}개")
+    cost_krw = sum(getattr(u, "cost_krw", None) or 0 for u in client.usages)  # BizRouter 확장 필드
+    print(f"\n호출 {len(client.usages)}회 · 입력 {input_tokens} 토큰 · 출력 {output_tokens} 토큰"
+          + (f" · 청구 {cost_krw:.1f}원" if cost_krw else "") + f" · 확인 필요 샘플 {problems}개")
     Path(args.report).parent.mkdir(parents=True, exist_ok=True)
     Path(args.report).write_text(json.dumps({
-        "model": args.model, "effort": args.effort, "input_tokens": input_tokens,
-        "output_tokens": output_tokens, "samples": rows}, ensure_ascii=False, indent=2))
+        "endpoint": endpoint, "model": analyzer.model, "effort": analyzer.effort, "input_tokens": input_tokens,
+        "output_tokens": output_tokens, "cost_krw": cost_krw or None, "samples": rows}, ensure_ascii=False, indent=2))
     print(f"보고서: {args.report}")
     return 0 if problems == 0 else 1
 

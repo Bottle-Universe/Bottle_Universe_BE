@@ -84,8 +84,9 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     settings = get_review_settings()
     analyzer = default_analyzer()
-    log.info("review analysis worker started model=%s effort=%s", settings.review_analysis_model,
-             settings.review_analysis_effort)
+    log.info("review analysis worker started model=%s effort=%s endpoint=%s server_fallback=%s",
+             settings.review_analysis_model, settings.review_analysis_effort,
+             settings.review_analysis_base_url or "anthropic", settings.review_analysis_server_fallback)
     while True:
         try:
             report = run_batch(SessionLocal, analyzer, settings, args.batch_size)

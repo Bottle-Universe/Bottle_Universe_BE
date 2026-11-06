@@ -263,6 +263,23 @@ stateDiagram-v2
 | 거절 대응 | 서버측 fallback(`fallbacks: "default"`). 실제로 응답한 모델명을 `model_name`에 저장 |
 | 시간 제한 | 요청당 `REVIEW_ANALYSIS_TIMEOUT_SECONDS`(기본 60초), SDK 자체 재시도 2회 |
 
+### BizRouter 경유 (선택)
+
+[BizRouter](https://bizrouter.ai/docs/messages-api)는 Anthropic Messages API(`POST /v1/messages`)를 그대로 제공하므로, 분석기는 같은 Anthropic SDK에서 주소와 키만 바꿔 쓴다.
+
+| 설정 | 값 | 비고 |
+|---|---|---|
+| `REVIEW_ANALYSIS_BASE_URL` | `https://api.bizrouter.ai` | SDK가 `/v1/messages`를 붙인다 |
+| `BIZROUTER_API_KEY` (또는 `REVIEW_ANALYSIS_API_KEY`) | `sk-br-v1-…` | `x-api-key` 헤더로 전달. 작업자 환경에만 둔다 |
+| `REVIEW_ANALYSIS_MODEL` | BizRouter 카탈로그 코드(예: `anthropic/claude-…`) | `claude-opus-*`처럼 계열 이름만 주면 BizRouter가 내부 모델로 바꿔 보낸다. 점수 기준이 흔들리지 않게 정확한 코드로 고정한다 |
+| `REVIEW_ANALYSIS_SERVER_FALLBACK` | `false` | BizRouter는 허용 목록 밖의 beta 헤더를 지운다. Anthropic 서버측 fallback 대신 필요하면 BizRouter 콘솔의 폴백 정책을 쓴다 |
+
+- 쓸 수 있는 Claude 모델 코드는 `python tools/review_analysis_smoke.py --list-models`로 확인한다(BizRouter `GET /v1/models`, 과금 없음).
+- 요청에 `X-Title: bottle-universe-review-analysis` 헤더를 붙여 BizRouter 사용량 화면에서 이 작업을 구분한다.
+- 평가 행 `model_name`에는 BizRouter가 응답에 적어 준 카탈로그 모델 코드가 저장된다.
+- BizRouter 문서에는 Messages API에서 structured output(`output_config.format`)을 전달하는지 명시가 없다. 분석기는 응답에 설명문이나 코드 블록이 섞여도 JSON 객체를 꺼내 읽고, 그 뒤에도 근거 검증을 그대로 적용한다. 실제 동작은 스모크 테스트로 확인한다.
+- BizRouter 조직 설정에 따라 개인정보 마스킹·금칙어 필터·감사 로그(본문 저장)가 적용될 수 있다. 마스킹이 리뷰 본문을 바꾸면 인용이 원문과 달라져 해당 항목이 버려질 수 있다. 금칙어 필터에 걸리면 `llm_bad_request`(400), 크레딧 소진은 403이라 작업자가 멈춘다.
+
 - **근거 검증:** LLM이 낸 `evidence`(본문 인용)가 실제 본문에 없으면(공백·대소문자 차이는 무시) 그 항목 점수를 버린다. 근거 없는 점수가 집계에 들어가지 않게 하는 장치다. 남긴 인용은 평가 행 `evidence`에 항목별로 저장한다.
 - 프롬프트는 리뷰를 `<review>` 태그 안의 데이터로만 다루게 하고(본문 속 지시 무시), 주종 상식으로 추측해 채우지 말고, 선호 표현을 강도로 해석하지 말라고 지시한다.
 - 키워드 Stub은 쓰지 않는다. API 키가 없거나 모델 설정이 틀리면 작업자는 리뷰를 건드리지 않고 종료한다.

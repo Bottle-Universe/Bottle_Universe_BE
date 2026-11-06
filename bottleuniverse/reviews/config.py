@@ -1,7 +1,7 @@
 from functools import lru_cache
-from typing import Literal
+from typing import Literal, Optional
 
-from pydantic import Field
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -19,6 +19,13 @@ class ReviewSettings(BaseSettings):
     review_analysis_model: str = "claude-opus-5-5"
     review_analysis_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
     review_analysis_timeout_seconds: float = Field(default=60.0, gt=0)
+    # Anthropic 호환 게이트웨이(예: BizRouter https://api.bizrouter.ai)를 쓸 때만 설정한다.
+    # 비우면 api.anthropic.com과 SDK 기본 자격 증명(ANTHROPIC_API_KEY 등)을 쓴다.
+    review_analysis_base_url: Optional[str] = None
+    review_analysis_api_key: Optional[SecretStr] = Field(
+        default=None, validation_alias=AliasChoices("REVIEW_ANALYSIS_API_KEY", "BIZROUTER_API_KEY"))
+    # Anthropic 서버측 거절 대체(fallbacks). 게이트웨이가 이 beta를 전달하지 않으면 false로 둔다.
+    review_analysis_server_fallback: bool = True
     # 일시적 실패(429·5xx·네트워크)의 자동 재시도 횟수 상한. 넘으면 사용자 재시도를 기다린다.
     review_analysis_max_attempts: int = Field(default=3, ge=1)
     review_analysis_backoff_seconds: int = Field(default=60, ge=1)

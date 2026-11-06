@@ -105,3 +105,32 @@ def test_configuration_errors_stop_the_worker(cls, code):
     client, _ = client_for(status_error(cls, code))
     with pytest.raises(AnalyzerUnavailable):
         ClaudeReviewAnalyzer("claude-opus-5-5", client=client).analyze(BODY)
+
+
+def test_gateway_mode_omits_anthropic_only_fallback_and_reads_prose_json():
+    payload = json.dumps(raw(sweetness=(7, "꿀처럼 달고")), ensure_ascii=False)
+    wrapped = response(f"분석 결과입니다.\n```json\n{payload}\n```", model="anthropic/claude-opus-5.5")
+    client, messages = client_for(wrapped)
+    result = ClaudeReviewAnalyzer("anthropic/claude-opus-5.5", client=client, server_fallback=False).analyze(BODY)
+    assert result.scores["sweetness"] == 7 and result.model_name == "anthropic/claude-opus-5.5"
+    assert "fallbacks" not in messages.calls[0] and "betas" not in messages.calls[0]
+    assert "output_config" in messages.calls[0]
+
+
+def test_gateway_settings_configure_the_sdk_client(monkeypatch):
+    from bottleuniverse.reviews import config
+    from bottleuniverse.reviews.analysis import default_analyzer
+
+    monkeypatch.setenv("REVIEW_ANALYSIS_BASE_URL", "https://api.bizrouter.ai")
+    monkeypatch.setenv("BIZROUTER_API_KEY", "sk-br-v1-test-only")
+    monkeypatch.setenv("REVIEW_ANALYSIS_SERVER_FALLBACK", "false")
+    monkeypatch.setenv("REVIEW_ANALYSIS_MODEL", "anthropic/claude-opus-5.5")
+    config.get_review_settings.cache_clear()
+    try:
+        analyzer = default_analyzer()
+    finally:
+        config.get_review_settings.cache_clear()
+    assert str(analyzer.client.base_url).rstrip("/") == "https://api.bizrouter.ai"
+    assert analyzer.client.api_key == "sk-br-v1-test-only" and analyzer.server_fallback is False
+    assert analyzer.model == "anthropic/claude-opus-5.5"
+    assert "sk-br-v1-test-only" not in repr(config.ReviewSettings(_env_file=None))
