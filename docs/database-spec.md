@@ -507,7 +507,7 @@ NULL의 `아니오`는 NOT NULL이다. 표의 default와 신규 CHECK/FK는 목�
 
 ### 3.12. `product_reviews` · `flavor_observations`
 
-- 상태: **구현됨** (`0003_reviews`, 2026-11-06). 별점·만족도는 수집하지 않는다(과거 0.5~5.0 평점 제안 폐기).
+- 상태: **구현됨** (`0003_reviews` 2026-11-06, 분석 대기열 `0004_review_analysis_queue` 2026-11-07). 별점·만족도는 수집하지 않는다(과거 0.5~5.0 평점 제안 폐기).
 - 상세 컬럼·제약·API는 [리뷰·향미 집계 명세](reviews-flavor-api.md)를 기준으로 한다.
 
 요약:
@@ -899,7 +899,7 @@ erDiagram
         varchar(16) analysis_status "NOT NULL; not_required/pending/processing/succeeded/no_flavor/failed"
         integer analysis_attempts "NOT NULL"
         text analysis_error_code "NULL"
-        timestamptz analysis_requested_at "NULL"
+        timestamptz analysis_available_at "NULL; 작업자 대기·임대·재시도 시각"
         timestamptz analyzed_at "NULL"
         timestamptz created_at "NOT NULL; 생성 시각"
         timestamptz updated_at "NOT NULL; 수정 시각"

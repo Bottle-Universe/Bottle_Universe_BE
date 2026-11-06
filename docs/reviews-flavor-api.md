@@ -1,8 +1,8 @@
-# 사용자 리뷰·향미 집계 명세 v0.1
+# 사용자 리뷰·향미 집계 명세 v0.2
 
-- 작성일: 2026-11-06 · migration `0003_reviews`
-- 범위: 리뷰 작성·수정·삭제·목록·내 리뷰, 짧은 리뷰(슬라이더) 점수, 항목별 향미 집계.
-- 이번 단계에서 하지 않은 것: 긴 리뷰 LLM 분석 작업자·재시도 API, 상품 설명 기반 AI 점수 저장, 추천 API. 아래 [후속 단계](#7-후속-단계)에 남은 설계를 적었다.
+- 작성일: 2026-11-06 · 갱신: 2026-11-07 · migration `0003_reviews`, `0004_review_analysis_queue`
+- 범위: 리뷰 작성·수정·삭제·목록·내 리뷰, 짧은 리뷰(슬라이더) 점수, 항목별 향미 집계, 긴 리뷰 LLM 분석 작업자·재시도 API.
+- 아직 하지 않은 것: 상품 설명 기반 AI 점수 저장, 추천 API. 아래 [후속 단계](#8-후속-단계)에 남은 설계를 적었다.
 - 이 문서가 과거 문서의 리뷰 별점(0.5~5.0)·만족도 제안을 대체한다. 별점·만족도는 수집하지 않는다.
 
 ## 1. 확정 정책
@@ -17,7 +17,7 @@
 |---|---|---|
 | 입력 | 15개 항목 슬라이더. 항목별 0~10 정수, 최소 1개 | 본문 10~5,000자(앞뒤 공백 제거 후) |
 | 미입력 항목 | `null` = 평가하지 않음. `0` = 특성이 없다고 평가함 | 본문에서 근거를 찾지 못한 항목은 `null` |
-| 점수 출처 | 사용자가 직접 입력 | 저장 후 비동기 LLM 분석(후속 단계) |
+| 점수 출처 | 사용자가 직접 입력 | 저장 후 작업자가 비동기 LLM 분석([7절](#7-긴-리뷰-llm-분석)) |
 | 본문 | 저장하지 않음(`null`) | 분석 실패·향미 미추출이어도 유지 |
 
 - 프론트는 슬라이더 기본 위치를 점수로 자동 제출하지 않는다. 사용자가 움직인 항목만 보낸다.
@@ -79,13 +79,13 @@
 | `analysis_status` | VARCHAR(16) | 아니오 | 짧은 리뷰 `not_required`. 긴 리뷰 `pending`→`processing`→`succeeded`/`no_flavor`/`failed` |
 | `analysis_attempts` | INTEGER | 아니오 | 분석 시도 수. 본문이 바뀌면 0 |
 | `analysis_error_code` | TEXT | 예 | 마지막 실패 코드 |
-| `analysis_requested_at` | TIMESTAMPTZ | 예 | 분석 대기 시작 시각 |
+| `analysis_available_at` | TIMESTAMPTZ | 예 | 작업자가 가져갈 수 있는 시각. pending=즉시, processing=임대 만료, failed=자동 재시도 시각. NULL이면 자동으로 가져가지 않음 |
 | `analyzed_at` | TIMESTAMPTZ | 예 | 분석 완료 시각 |
 | `created_at`, `updated_at` | TIMESTAMPTZ | 아니오 | 작성·수정 시각 |
 
 - `UNIQUE(user_id, product_id)`, `UNIQUE(id, product_id)`(평가 행의 복합 FK 대상).
 - CHECK: 짧은 리뷰는 `body IS NULL AND analysis_status='not_required'`. 긴 리뷰는 공백이 아닌 본문, `analysis_status <> 'not_required'`.
-- 인덱스: `(product_id, created_at DESC, id DESC)`, `(user_id, created_at DESC, id DESC)`, 분석 대기열 부분 인덱스 `(analysis_status, analysis_requested_at) WHERE status IN ('pending','failed')`.
+- 인덱스: `(product_id, created_at DESC, id DESC)`, `(user_id, created_at DESC, id DESC)`, 분석 대기열 부분 인덱스 `(analysis_available_at) WHERE status IN ('pending','processing','failed') AND analysis_available_at IS NOT NULL`.
 
 ### `flavor_observations`
 
@@ -131,6 +131,7 @@
 | GET | `/v1/products/{product_id}/reviews/me` | 필요 | 이 상품에 대한 내 리뷰 |
 | PUT | `/v1/products/{product_id}/reviews/me` | 필요 | 내 리뷰 전체 교체(작성 방식 변경 가능) |
 | DELETE | `/v1/products/{product_id}/reviews/me` | 필요 | 내 리뷰 삭제. 204 |
+| POST | `/v1/products/{product_id}/reviews/me/analysis/retry` | 필요 | 분석 실패(`failed`)한 내 긴 리뷰를 다시 대기열에 넣음. 202 |
 | GET | `/v1/users/me/reviews?limit=&cursor=` | 필요 | 내가 쓴 리뷰 목록. 상품 요약 포함 |
 | GET | `/v1/products/{product_id}/flavor` | 불필요 | 항목별 평균·평가 수와 데이터 상태 |
 
@@ -200,6 +201,7 @@
 | 404 | `product_not_found` | 상품이 없거나 비활성(`is_active=false`) |
 | 404 | `review_not_found` | 내 리뷰가 없음 |
 | 409 | `review_already_exists` | 이미 리뷰가 있음. PUT으로 수정 |
+| 409 | `analysis_not_retryable` | 짧은 리뷰이거나 분석 상태가 `failed`가 아님 |
 | 400 | `invalid_cursor` | 잘못된 커서 |
 | 422 | `validation_error` | 점수 범위·형식, 본문 길이, 허용되지 않은 필드 |
 
@@ -221,17 +223,87 @@
 - 상품 등록·승인 상태: 사용자 추가 상품의 승인 전 상태를 어떤 컬럼으로 표현할지, 승인 전 리뷰를 허용할지. 미검수 웹 상품을 리뷰 대상에서 뺄지.
 - 미승인·삭제 상품: 리뷰와 집계를 숨길지 보존할지, 상품 병합 시 리뷰를 어느 ID로 옮길지.
 
-## 6. 검증
+## 6. 검증 (1단계)
 
 - PostgreSQL 통합 테스트(`tests/test_review_postgres.py`)는 `TEST_DATABASE_URL`의 고유 임시 스키마에서 실행하고 끝나면 지운다. 개발 DB를 쓰지 않는다.
 - 확인한 내용: CRUD와 권한, 422 입력 검증 14종, 6+8+7=7.0 예시, 수정 시 (기존 평균+새 값)/2가 아닌 재계산, 삭제 제외, 0과 null 구분, 3명 이상 리뷰 표시, 긴 리뷰의 늦은 분석 결과 차단(본문 수정·방식 변경·삭제), 향미 미추출 시 본문 유지, 비활성 상품 처리, 커서 페이지, 동시 작성 4건 중 1건만 성공, 회원 삭제 CASCADE 후 집계, DB 제약, migration 왕복과 ORM 컬럼 일치.
 - 스키마 단위 테스트(`tests/test_review_schemas.py`)는 DB 없이 실행된다.
 
-## 7. 후속 단계
+## 7. 긴 리뷰 LLM 분석
+
+### 흐름
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending: 긴 리뷰 작성·본문 수정
+    pending --> processing: 작업자가 가져감 (시도 +1)
+    processing --> succeeded: 근거 있는 점수 1개 이상
+    processing --> no_flavor: 근거 있는 점수 없음 (본문 유지)
+    processing --> failed: 실패 (본문 유지)
+    failed --> processing: 일시적 실패, 백오프 후 자동 재시도
+    processing --> processing: 임대 만료 후 다른 작업자가 다시 가져감
+    failed --> pending: 사용자 재시도 API
+    succeeded --> pending: 본문 수정
+    no_flavor --> pending: 본문 수정
+```
+
+1. 긴 리뷰를 쓰거나 본문을 고치면 `pending`, `analysis_available_at=now`가 된다.
+2. 작업자(`python -m bottleuniverse.reviews.worker`)가 `FOR UPDATE SKIP LOCKED`로 대기 리뷰를 가져와 `processing`, 시도 수 +1, 임대 만료 시각(기본 300초)을 기록하고 **커밋한 뒤** LLM을 호출한다. LLM 호출 동안 리뷰 행을 잠그지 않는다.
+3. 결과 반영은 가져올 때의 `content_version`과 현재 값이 같을 때만 한다. 분석 중 본문 수정·작성 방식 변경·삭제가 있으면 결과를 버리고, 수정된 리뷰는 새로 `pending`인 상태로 남는다.
+4. 근거 있는 점수가 있으면 `long_review_llm` 평가 행을 저장(`succeeded`), 없으면 평가 행 없이 `no_flavor`. 두 경우 모두 본문은 그대로다.
+
+### 분석기
+
+| 항목 | 값 |
+|---|---|
+| 모델 | `REVIEW_ANALYSIS_MODEL` (기본 `claude-opus-5-5`) |
+| 출력 형식 | Structured output(JSON schema): 15개 항목마다 `{score: int\|null, evidence: string\|null}` |
+| 추론 수준 | `REVIEW_ANALYSIS_EFFORT` (기본 `low`, 추출 작업이라 낮게 시작. 품질 검증 후 조정) |
+| 프롬프트 버전 | `review-flavor-v1` (평가 행 `prompt_version`에 저장) |
+| 거절 대응 | 서버측 fallback(`fallbacks: "default"`). 실제로 응답한 모델명을 `model_name`에 저장 |
+| 시간 제한 | 요청당 `REVIEW_ANALYSIS_TIMEOUT_SECONDS`(기본 60초), SDK 자체 재시도 2회 |
+
+- **근거 검증:** LLM이 낸 `evidence`(본문 인용)가 실제 본문에 없으면(공백·대소문자 차이는 무시) 그 항목 점수를 버린다. 근거 없는 점수가 집계에 들어가지 않게 하는 장치다. 남긴 인용은 평가 행 `evidence`에 항목별로 저장한다.
+- 프롬프트는 리뷰를 `<review>` 태그 안의 데이터로만 다루게 하고(본문 속 지시 무시), 주종 상식으로 추측해 채우지 말고, 선호 표현을 강도로 해석하지 말라고 지시한다.
+- 키워드 Stub은 쓰지 않는다. API 키가 없거나 모델 설정이 틀리면 작업자는 리뷰를 건드리지 않고 종료한다.
+- 로그에는 리뷰 본문을 남기지 않는다(리뷰 ID·오류 코드·버린 항목 이름만).
+
+### 실패와 재시도
+
+| 실패 | `analysis_error_code` | 처리 |
+|---|---|---|
+| 429 | `llm_rate_limited` | 자동 재시도 |
+| 5xx·과부하 | `llm_unavailable` | 자동 재시도 |
+| 네트워크·시간 초과 | `llm_connection_error` | 자동 재시도 |
+| 작업자 중단 후 마지막 시도의 임대 만료 | `analysis_timeout` | 사용자 재시도 대기 |
+| 거절(fallback 포함 전부) | `llm_refusal` | 사용자 재시도 대기 |
+| 형식 오류·출력 잘림 | `invalid_llm_output` | 사용자 재시도 대기 |
+| 400 | `llm_bad_request` | 사용자 재시도 대기 |
+| 인증·권한·모델 없음 | — | 시도 수를 되돌리고 `pending`으로 돌려놓은 뒤 작업자 종료(종료 코드 2) |
+
+- 자동 재시도는 `REVIEW_ANALYSIS_MAX_ATTEMPTS`(기본 3)회까지, 간격은 `REVIEW_ANALYSIS_BACKOFF_SECONDS × 2^(시도-1)`(기본 60초, 120초…).
+- 자동 재시도가 끝났거나 재시도할 수 없는 실패는 `analysis_available_at=NULL`로 멈추고, 사용자가 재시도 API를 부르면 시도 수 0으로 다시 대기열에 들어간다.
+
+### 실행
+
+```bash
+python -m bottleuniverse.reviews.worker            # 계속 실행, 대기열이 비면 5초 쉼
+python -m bottleuniverse.reviews.worker --once     # 지금 쌓인 것만 처리하고 종료
+```
+
+여러 개를 동시에 띄워도 같은 리뷰를 중복 처리하지 않는다. 운영 배포에서 어떤 방식(별도 컨테이너·스케줄러)으로 띄울지는 배포 담당자와 정한다. API 서버와 같은 `DATABASE_URL`, Anthropic 자격 증명(`ANTHROPIC_API_KEY` 등)이 필요하다.
+
+### 검증
+
+- 단위 테스트(`tests/test_review_analysis.py`, 실제 API 호출 없음): 근거 검증(본문에 없는 인용·근거 없는 점수 제거, 0점 유지), 잘못된 출력 거절, 요청 형식(structured output, fallback, 강제 tool 호출 없음, `<review>` 감싸기), 실패 분류 7종, 설정 오류 시 작업자 중단.
+- PostgreSQL 통합 테스트: 분석 성공·향미 없음, 백오프 후 자동 재시도와 최대 횟수, 사용자 재시도 API(202·409·404·401), 재시도 불가 실패, 분석 중 본문 수정 시 결과 폐기, 설정 오류 시 시도 수 복원, 임대 만료 재수거, `SKIP LOCKED` 중복 방지, 마지막 시도 임대 만료 시 `analysis_timeout`.
+- **실제 Claude 응답 품질은 아직 검증하지 않았다.** 리뷰 표본으로 항목별 점수·근거가 사람 판단과 맞는지 확인한 뒤 프롬프트·effort를 조정해야 한다.
+
+## 8. 후속 단계
 
 | 단계 | 내용 | 이번에 준비한 것 |
 |---|---|---|
-| 4. 긴 리뷰 LLM 분석 | 작업자가 `pending`/`failed` 리뷰를 가져와 `processing`으로 바꾸고 분석. 실패 시 `failed`·`analysis_error_code`·시도 수 기록, 재시도 API·백오프. 근거 없는 항목은 null, 근거 문장은 `evidence` | 상태 컬럼, 대기열 인덱스, `content_version` 기반 결과 반영 함수와 테스트 |
+| 4-후속. 분석 품질 검증 | 실제 리뷰 표본으로 점수·근거를 사람 판단과 비교, 프롬프트·effort 조정, 비용 측정 | 프롬프트 버전 기록, 근거 저장 |
 | 5. 상품 AI 점수 | 상품 설명·테이스팅 노트를 실제 LLM으로 분석해 `product_ai` 행으로 저장. Stub 결과 제외. 같은 입력·모델·프롬프트는 재사용 | 출처·모델·프롬프트·입력 해시 컬럼, `source_key` 부분 UNIQUE |
 | 6. 상품 기반 추천 | 공통 유효 항목 3개 이상, 서로 다른 사용자 리뷰 3개 이상 우선, AI 보충 시 표시, 다른 주종 포함, 추천 이유. 계산은 원래 향미 점수로 하고 3D 좌표는 표시용 | 기준값 환경변수, 항목별 합계·평가 수 쿼리 |
 | 7. 프론트 연동 | Swagger와 이 문서로 계약 전달, Expo Web·Android E2E | — |

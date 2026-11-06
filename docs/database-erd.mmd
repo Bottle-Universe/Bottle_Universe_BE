@@ -151,7 +151,7 @@ erDiagram
         varchar(16) analysis_status "NOT NULL; not_required/pending/processing/succeeded/no_flavor/failed"
         integer analysis_attempts "NOT NULL"
         text analysis_error_code "NULL"
-        timestamptz analysis_requested_at "NULL"
+        timestamptz analysis_available_at "NULL; 작업자 대기·임대·재시도 시각"
         timestamptz analyzed_at "NULL"
         timestamptz created_at "NOT NULL; 생성 시각"
         timestamptz updated_at "NOT NULL; 수정 시각"
