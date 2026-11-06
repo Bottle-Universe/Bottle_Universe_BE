@@ -46,7 +46,9 @@ review_table = Table(
     Column("analysis_status", String(16), nullable=False),
     Column("analysis_attempts", Integer, nullable=False, default=0),
     Column("analysis_error_code", Text, nullable=True),
-    Column("analysis_requested_at", DateTime(timezone=True), nullable=True),
+    # 다음 분석 시도가 가능한 시각. pending=즉시, processing=작업 임대 만료, failed=재시도 예정 시각.
+    # NULL이면 작업자가 자동으로 가져가지 않는다(성공·향미 없음·재시도 불가 실패·짧은 리뷰).
+    Column("analysis_available_at", DateTime(timezone=True), nullable=True),
     Column("analyzed_at", DateTime(timezone=True), nullable=True),
     Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
     Column("updated_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
@@ -62,8 +64,8 @@ review_table = Table(
     CheckConstraint("content_version >= 1 AND analysis_attempts >= 0", name="ck_product_reviews_counters"),
     Index("ix_product_reviews_product_created", "product_id", text("created_at DESC"), text("id DESC")),
     Index("ix_product_reviews_user_created", "user_id", text("created_at DESC"), text("id DESC")),
-    Index("ix_product_reviews_analysis_queue", "analysis_status", "analysis_requested_at",
-          postgresql_where=text("analysis_status IN ('pending','failed')")),
+    Index("ix_product_reviews_analysis_queue", "analysis_available_at",
+          postgresql_where=text("analysis_status IN ('pending','processing','failed') AND analysis_available_at IS NOT NULL")),
 )
 
 

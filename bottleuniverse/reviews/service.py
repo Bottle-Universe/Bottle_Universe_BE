@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import hashlib
 import uuid
-from datetime import datetime, timezone
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from typing import Optional, Union
 
 from sqlalchemy import select
@@ -21,6 +22,7 @@ from ..auth.models import User
 from ..flavor.axes import AXES, SCORE_MAX, SCORE_MIN
 from ..products.models import CatalogProduct
 from . import repository
+from .config import ReviewSettings
 from .models import SOURCE_LONG_REVIEW, SOURCE_SHORT_REVIEW, FlavorObservation, ProductReview
 from .schemas import LongReviewIn, ShortReviewIn
 
@@ -91,7 +93,7 @@ def _apply_payload(db: Session, review: ProductReview, payload: ReviewPayload, i
         review.body = None
         review.analysis_status = "not_required"
         review.analysis_error_code = None
-        review.analysis_requested_at = None
+        review.analysis_available_at = None
         review.analyzed_at = None
         if changed and not is_new:
             review.content_version += 1
@@ -108,7 +110,7 @@ def _apply_payload(db: Session, review: ProductReview, payload: ReviewPayload, i
             review.analysis_status = "pending"
             review.analysis_attempts = 0
             review.analysis_error_code = None
-            review.analysis_requested_at = now
+            review.analysis_available_at = now
             review.analyzed_at = None
             db.flush()
             _drop_observation(db, review.id)
@@ -220,6 +222,108 @@ def record_long_review_analysis(
         _drop_observation(db, review.id)
         review.analysis_status = "no_flavor"
     review.analysis_error_code = None
+    review.analysis_available_at = None
     review.analyzed_at = now
     db.commit()
     return True
+
+
+@dataclass(frozen=True)
+class AnalysisJob:
+    review_id: uuid.UUID
+    content_version: int
+    body: str
+    category: str
+
+
+def claim_analysis_jobs(db: Session, limit: int, settings: ReviewSettings) -> list[AnalysisJob]:
+    """분석할 긴 리뷰를 가져와 processing으로 바꾼다.
+
+    - 대상: pending, 재시도 시각이 지난 failed, 임대 시간이 지난 processing(작업자 중단).
+    - FOR UPDATE SKIP LOCKED로 여러 작업자가 같은 리뷰를 동시에 가져가지 않는다.
+    - LLM 호출 전에 커밋하므로 긴 호출 동안 리뷰 행을 잠그지 않는다.
+    """
+    now = _now()
+    rows = db.execute(
+        select(ProductReview, CatalogProduct.category)
+        .join(CatalogProduct, CatalogProduct.id == ProductReview.product_id)
+        .where(
+            ProductReview.review_type == "long",
+            ProductReview.analysis_status.in_(("pending", "processing", "failed")),
+            ProductReview.analysis_available_at.is_not(None),
+            ProductReview.analysis_available_at <= now,
+        )
+        .order_by(ProductReview.analysis_available_at, ProductReview.id)
+        .limit(limit)
+        .with_for_update(skip_locked=True, of=ProductReview)
+    ).all()
+    jobs = []
+    for review, category in rows:
+        if review.analysis_attempts >= settings.review_analysis_max_attempts:
+            # 임대가 만료된 마지막 시도: 더 자동 재시도하지 않고 사용자 재시도를 기다린다.
+            review.analysis_status = "failed"
+            review.analysis_error_code = review.analysis_error_code or "analysis_timeout"
+            review.analysis_available_at = None
+            continue
+        review.analysis_status = "processing"
+        review.analysis_attempts += 1
+        review.analysis_error_code = None
+        review.analysis_available_at = now + timedelta(seconds=settings.review_analysis_lease_seconds)
+        jobs.append(AnalysisJob(review.id, review.content_version, review.body or "", category))
+    db.commit()
+    return jobs
+
+
+def _locked_job(db: Session, review_id: uuid.UUID, content_version: int) -> Optional[ProductReview]:
+    review = db.scalar(select(ProductReview).where(ProductReview.id == review_id).with_for_update())
+    if review is None or review.review_type != "long" or review.content_version != content_version:
+        db.rollback()
+        return None
+    return review
+
+
+def record_analysis_failure(db: Session, review_id: uuid.UUID, content_version: int, code: str,
+                            retryable: bool, settings: ReviewSettings) -> bool:
+    """분석 실패 기록. 본문은 그대로 둔다. 일시적 실패는 지수 백오프로 자동 재시도 시각을 잡는다."""
+    review = _locked_job(db, review_id, content_version)
+    if review is None or review.analysis_status != "processing":
+        db.rollback()
+        return False
+    review.analysis_status = "failed"
+    review.analysis_error_code = code
+    if retryable and review.analysis_attempts < settings.review_analysis_max_attempts:
+        delay = settings.review_analysis_backoff_seconds * 2 ** max(review.analysis_attempts - 1, 0)
+        review.analysis_available_at = _now() + timedelta(seconds=delay)
+    else:
+        review.analysis_available_at = None
+    db.commit()
+    return True
+
+
+def release_analysis_job(db: Session, review_id: uuid.UUID, content_version: int) -> None:
+    """리뷰와 무관한 설정 오류로 분석하지 못했을 때 시도 횟수를 되돌리고 대기열로 돌려보낸다."""
+    review = _locked_job(db, review_id, content_version)
+    if review is None or review.analysis_status != "processing":
+        db.rollback()
+        return
+    review.analysis_status = "pending"
+    review.analysis_attempts = max(review.analysis_attempts - 1, 0)
+    review.analysis_available_at = _now()
+    db.commit()
+
+
+def retry_review_analysis(db: Session, user: User, product_id: str) -> repository.ReviewRow:
+    """분석이 실패한 본인 긴 리뷰를 다시 대기열에 넣는다."""
+    reviewable_product(db, product_id)
+    review = _locked_review(db, user, product_id)
+    if review is None:
+        raise ReviewError("review_not_found", 404)
+    if review.review_type != "long" or review.analysis_status != "failed":
+        db.rollback()
+        raise ReviewError("analysis_not_retryable", 409)
+    review.analysis_status = "pending"
+    review.analysis_attempts = 0
+    review.analysis_error_code = None
+    review.analysis_available_at = _now()
+    db.commit()
+    return repository.review_row(db, review)

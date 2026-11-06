@@ -18,8 +18,10 @@ from bottleuniverse.auth.security import access_token
 from bottleuniverse.database import Base, get_db
 from bottleuniverse.flavor.axes import AXES
 from bottleuniverse.reviews import service
+from bottleuniverse.reviews.analysis import AnalysisError, AnalysisResult, AnalyzerUnavailable
 from bottleuniverse.reviews.config import ReviewSettings, get_review_settings
 from bottleuniverse.reviews.models import FlavorObservation, ProductReview
+from bottleuniverse.reviews.worker import run_batch
 
 SETTINGS = AuthSettings(_env_file=None, app_env="development", email_backend="console",
                         email_verification_url="bottleuniverse://verify",
@@ -367,3 +369,160 @@ def test_migration_matches_models_and_roundtrips(pg_sessions):
         assert db.scalar(text("SELECT count(*) FROM users WHERE id='sentinel'")) == 1
         command.upgrade(config, "head")
         assert db.scalar(text("SELECT to_regclass('flavor_observations')")) is not None
+
+
+# ── 긴 리뷰 분석 작업자 ──────────────────────────────────────────────────
+QUEUE_SETTINGS = ReviewSettings(_env_file=None, review_analysis_max_attempts=2, review_analysis_backoff_seconds=60,
+                                review_analysis_lease_seconds=300)
+
+
+class FakeAnalyzer:
+    def __init__(self, *outcomes, on_call=None):
+        self.outcomes = list(outcomes)
+        self.on_call = on_call
+        self.seen = []
+
+    def analyze(self, body, category=None):
+        self.seen.append((body, category))
+        if self.on_call:
+            self.on_call()
+        outcome = self.outcomes.pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        scores = {axis: None for axis in AXES}
+        scores.update(outcome)
+        return AnalysisResult(scores=scores, evidence={k: "근거" for k in outcome if outcome[k] is not None},
+                              model_name="claude-opus-5-5")
+
+
+def write_long(client, auth, body="달콤한 꿀과 바닐라, 은은한 오크"):
+    return client.post("/v1/products/p1/reviews", json={"type": "long", "body": body}, headers=auth).json()
+
+
+def review_state(pg_sessions, review_id):
+    with pg_sessions() as db:
+        return db.execute(text("SELECT analysis_status, analysis_attempts, analysis_error_code, "
+                               "analysis_available_at > now() AS later, analysis_available_at IS NULL AS idle "
+                               "FROM product_reviews WHERE id=:id"), {"id": review_id}).one()
+
+
+def test_worker_analyzes_pending_long_reviews(client, pg_sessions):
+    _, a = make_user(pg_sessions, "worker_a")
+    _, b = make_user(pg_sessions, "worker_b")
+    first = write_long(client, a)
+    second = write_long(client, b, "향에 대해서는 잘 모르겠지만 즐거웠어요")
+    analyzer = FakeAnalyzer({"sweetness": 7, "woody_vanilla": 6}, {})
+    report = run_batch(pg_sessions, analyzer, QUEUE_SETTINGS)
+    assert (report.claimed, report.succeeded, report.no_flavor) == (2, 1, 1)
+    assert analyzer.seen[0] == ("달콤한 꿀과 바닐라, 은은한 오크", "위스키")
+
+    mine = client.get("/v1/products/p1/reviews/me", headers=a).json()
+    assert mine["analysis"]["status"] == "succeeded" and mine["analysis"]["attempts"] == 1
+    assert mine["scores"]["sweetness"] == 7
+    other = client.get("/v1/products/p1/reviews/me", headers=b).json()
+    assert other["analysis"]["status"] == "no_flavor" and other["body"] == "향에 대해서는 잘 모르겠지만 즐거웠어요"
+    flavor = client.get("/v1/products/p1/flavor").json()
+    assert axis(flavor, "sweetness")["count"] == 1 and flavor["user_review_count"] == 1 and flavor["review_count"] == 2
+    with pg_sessions() as db:
+        row = db.execute(text("SELECT model_name, prompt_version, evidence->>'sweetness', input_hash "
+                              "FROM flavor_observations WHERE review_id=:id"), {"id": first["id"]}).one()
+    assert row[0] == "claude-opus-5-5" and row[1] == "review-flavor-v2" and row[2] == "근거" and len(row[3]) == 64
+    assert review_state(pg_sessions, second["id"]).idle
+    assert run_batch(pg_sessions, FakeAnalyzer(), QUEUE_SETTINGS).claimed == 0
+
+
+def test_transient_failures_back_off_then_stop_for_user_retry(client, pg_sessions):
+    _, auth = make_user(pg_sessions, "retry_user")
+    review = write_long(client, auth)
+    rate_limited = AnalysisError("llm_rate_limited", retryable=True)
+
+    assert run_batch(pg_sessions, FakeAnalyzer(rate_limited), QUEUE_SETTINGS).failed == 1
+    state = review_state(pg_sessions, review["id"])
+    assert (state[0], state[1], state[2], state.later) == ("failed", 1, "llm_rate_limited", True)
+    assert run_batch(pg_sessions, FakeAnalyzer(), QUEUE_SETTINGS).claimed == 0  # 백오프 중
+
+    with pg_sessions.begin() as db:
+        db.execute(text("UPDATE product_reviews SET analysis_available_at = now() - interval '1 second'"))
+    assert run_batch(pg_sessions, FakeAnalyzer(rate_limited), QUEUE_SETTINGS).failed == 1
+    state = review_state(pg_sessions, review["id"])
+    assert (state[0], state[1], state.idle) == ("failed", 2, True)  # 최대 시도 도달 → 자동 재시도 없음
+
+    mine = client.get("/v1/products/p1/reviews/me", headers=auth).json()
+    assert mine["analysis"]["error_code"] == "llm_rate_limited" and mine["body"] == review["body"]
+    retried = client.post("/v1/products/p1/reviews/me/analysis/retry", headers=auth)
+    assert retried.status_code == 202 and retried.json()["analysis"] == {
+        "status": "pending", "attempts": 0, "error_code": None, "analyzed_at": None}
+    assert client.post("/v1/products/p1/reviews/me/analysis/retry", headers=auth).json()["error"]["code"] == "analysis_not_retryable"
+    assert run_batch(pg_sessions, FakeAnalyzer({"fruity": 4}), QUEUE_SETTINGS).succeeded == 1
+
+
+def test_permanent_failure_waits_for_user_and_retry_rules(client, pg_sessions):
+    _, auth = make_user(pg_sessions, "perm_user")
+    review = write_long(client, auth)
+    run_batch(pg_sessions, FakeAnalyzer(AnalysisError("llm_refusal", retryable=False)), QUEUE_SETTINGS)
+    state = review_state(pg_sessions, review["id"])
+    assert (state[0], state[2], state.idle) == ("failed", "llm_refusal", True)
+
+    _, short_auth = make_user(pg_sessions, "short_retry")
+    client.post("/v1/products/p1/reviews", json=short(sweetness=1), headers=short_auth)
+    assert client.post("/v1/products/p1/reviews/me/analysis/retry", headers=short_auth).status_code == 409
+    _, nobody = make_user(pg_sessions, "no_review")
+    assert client.post("/v1/products/p1/reviews/me/analysis/retry", headers=nobody).status_code == 404
+    assert client.post("/v1/products/p1/reviews/me/analysis/retry").status_code == 401
+
+
+def test_edit_during_analysis_discards_the_stale_result(client, pg_sessions):
+    _, auth = make_user(pg_sessions, "editor")
+    review = write_long(client, auth, "처음 본문: 스모키한 피트가 강해요")
+
+    def edit():
+        client.put("/v1/products/p1/reviews/me", json={"type": "long", "body": "고친 본문: 상큼한 산미"}, headers=auth)
+
+    report = run_batch(pg_sessions, FakeAnalyzer({"peaty_smoky": 9}, on_call=edit), QUEUE_SETTINGS)
+    assert report.stale == 1 and report.succeeded == 0
+    assert axis(client.get("/v1/products/p1/flavor").json(), "peaty_smoky")["count"] == 0
+    assert client.get("/v1/products/p1/reviews/me", headers=auth).json()["analysis"]["status"] == "pending"
+    analyzer = FakeAnalyzer({"acidity": 8})
+    assert run_batch(pg_sessions, analyzer, QUEUE_SETTINGS).succeeded == 1
+    assert analyzer.seen[0][0] == "고친 본문: 상큼한 산미"
+    assert review_state(pg_sessions, review["id"])[1] == 1
+
+
+def test_configuration_error_releases_jobs_without_spending_attempts(client, pg_sessions):
+    _, a = make_user(pg_sessions, "cfg_a")
+    _, b = make_user(pg_sessions, "cfg_b")
+    first, second = write_long(client, a), write_long(client, b)
+    with pytest.raises(AnalyzerUnavailable):
+        run_batch(pg_sessions, FakeAnalyzer(AnalyzerUnavailable("AuthenticationError")), QUEUE_SETTINGS)
+    for review in (first, second):
+        state = review_state(pg_sessions, review["id"])
+        assert (state[0], state[1], state.later) == ("pending", 0, False)
+
+
+def test_stale_processing_is_reclaimed_and_skip_locked_prevents_double_claims(client, pg_sessions):
+    _, auth = make_user(pg_sessions, "lease_user")
+    review = write_long(client, auth)
+    with pg_sessions() as db:
+        assert len(service.claim_analysis_jobs(db, 10, QUEUE_SETTINGS)) == 1  # 작업자가 가져간 뒤 중단됨
+    assert run_batch(pg_sessions, FakeAnalyzer(), QUEUE_SETTINGS).claimed == 0  # 임대 중
+    with pg_sessions.begin() as db:
+        db.execute(text("UPDATE product_reviews SET analysis_available_at = now() - interval '1 second'"))
+
+    with pg_sessions() as holder:  # 다른 작업자가 행을 잡고 있는 동안에는 건너뛴다
+        holder.execute(text("SELECT id FROM product_reviews FOR UPDATE"))
+        with pg_sessions() as db:
+            assert service.claim_analysis_jobs(db, 10, QUEUE_SETTINGS) == []
+        holder.rollback()
+
+    assert run_batch(pg_sessions, FakeAnalyzer({"finish": 6}), QUEUE_SETTINGS).succeeded == 1
+    assert review_state(pg_sessions, review["id"])[:2] == ("succeeded", 2)
+
+    # 마지막 시도까지 임대가 만료되면 timeout 실패로 멈춘다.
+    _, other = make_user(pg_sessions, "lease_last")
+    late = write_long(client, other)
+    with pg_sessions.begin() as db:
+        db.execute(text("UPDATE product_reviews SET analysis_status='processing', analysis_attempts=2, "
+                        "analysis_available_at = now() - interval '1 second' WHERE id=:id"), {"id": late["id"]})
+    assert run_batch(pg_sessions, FakeAnalyzer(), QUEUE_SETTINGS).claimed == 0
+    state = review_state(pg_sessions, late["id"])
+    assert (state[0], state[2], state.idle) == ("failed", "analysis_timeout", True)

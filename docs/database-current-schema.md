@@ -1,6 +1,6 @@
 # 현재 구현된 데이터베이스 ERD와 컬럼 설명
 
-- 기준: 2026-11-06, `0003_reviews`.
+- 기준: 2026-11-07, `0004_review_analysis_queue`.
 - 업무 테이블 8개 + 검색 집계 뷰 1개 + Alembic 관리 테이블 1개. 전체 105개 컬럼.
 - 목표 17개 테이블의 전체 설계와 다르다. 향미 모델·3D 좌표 저장, 개인 기록(스캔 이력·보관함), 커뮤니티·친구는 아직 미구현.
 - 리뷰 정책·API는 [리뷰·향미 집계 명세](reviews-flavor-api.md)를 따른다.
@@ -98,7 +98,7 @@ erDiagram
         varchar(16) analysis_status "NOT NULL"
         integer analysis_attempts "NOT NULL"
         text analysis_error_code "NULL 허용"
-        timestamptz analysis_requested_at "NULL 허용"
+        timestamptz analysis_available_at "NULL 허용"
         timestamptz analyzed_at "NULL 허용"
         timestamptz created_at "NOT NULL"
         timestamptz updated_at "NOT NULL"
@@ -255,7 +255,7 @@ erDiagram
 | `analysis_status` | `varchar(16)` | — | 아니오 | not_required / pending / processing / succeeded / no_flavor / failed. |
 | `analysis_attempts` | `integer` | — | 아니오 | 긴 리뷰 분석 시도 수. |
 | `analysis_error_code` | `text` | — | 예 | 마지막 분석 실패 코드. |
-| `analysis_requested_at` | `timestamptz` | — | 예 | 분석 대기 시작 시각. |
+| `analysis_available_at` | `timestamptz` | — | 예 | 분석 작업자가 가져갈 수 있는 시각(대기·임대 만료·재시도 예정). NULL이면 자동 처리 대상 아님. |
 | `analyzed_at` | `timestamptz` | — | 예 | 분석 완료 시각. |
 | `created_at` | `timestamptz` | — | 아니오 | 작성 시각. |
 | `updated_at` | `timestamptz` | — | 아니오 | 수정 시각. |
@@ -298,4 +298,4 @@ erDiagram
 
 | 컬럼 | 실제 DB 타입 | 키 | NULL 허용 | 설명 |
 |---|---|---|---|---|
-| `version_num` | `varchar(32)` | PK | 아니오 | 현재 적용된 Alembic revision. 현재 값은 0003_reviews. |
+| `version_num` | `varchar(32)` | PK | 아니오 | 현재 적용된 Alembic revision. 현재 값은 0004_review_analysis_queue. |

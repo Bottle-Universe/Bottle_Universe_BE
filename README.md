@@ -73,10 +73,18 @@ DB가 비어 있거나 사용할 수 없으면 `/health`는 `degraded`, 검색·
 | GET | `/v1/products/{product_id}/reviews` | 상품 리뷰 목록(커서) |
 | POST | `/v1/products/{product_id}/reviews` | 리뷰 작성(짧은 리뷰 또는 긴 리뷰). 로그인 필요 |
 | GET·PUT·DELETE | `/v1/products/{product_id}/reviews/me` | 내 리뷰 조회·교체·삭제 |
+| POST | `/v1/products/{product_id}/reviews/me/analysis/retry` | 분석 실패한 내 긴 리뷰 재분석 요청 |
 | GET | `/v1/users/me/reviews` | 내 리뷰 목록 |
 | GET | `/v1/products/{product_id}/flavor` | 15개 항목별 평균·평가 수, 리뷰 부족·AI 포함 표시 |
 
-별점·만족도는 받지 않습니다. 짧은 리뷰는 항목별 0~10 정수이며 미입력은 `null`입니다. 세 출처(짧은 리뷰·긴 리뷰 LLM 추출·상품 AI)를 같은 가중치로 `합계/평가 수` 집계합니다. 긴 리뷰 분석 작업자와 추천 API는 후속 단계입니다. 기준값은 `FLAVOR_MIN_USER_REVIEWS`, `RECOMMEND_MIN_COMMON_AXES`(기본 3)로 조정합니다.
+별점·만족도는 받지 않습니다. 짧은 리뷰는 항목별 0~10 정수이며 미입력은 `null`입니다. 세 출처(짧은 리뷰·긴 리뷰 LLM 추출·상품 AI)를 같은 가중치로 `합계/평가 수` 집계합니다. 추천 API는 후속 단계입니다.
+
+긴 리뷰는 별도 작업자가 Claude로 분석합니다. API 서버와 같은 `DATABASE_URL`과 Anthropic 자격 증명이 필요합니다. 모델·재시도 설정은 `.env.example`의 `REVIEW_ANALYSIS_*`를 참고하세요. BizRouter 같은 Anthropic 호환 게이트웨이를 쓰려면 `REVIEW_ANALYSIS_BASE_URL`과 `BIZROUTER_API_KEY`를 설정합니다([명세 7절](docs/reviews-flavor-api.md#bizrouter-경유-선택)).
+
+```bash
+python -m bottleuniverse.reviews.worker          # 계속 실행
+python -m bottleuniverse.reviews.worker --once   # 쌓인 것만 처리하고 종료
+``` 기준값은 `FLAVOR_MIN_USER_REVIEWS`, `RECOMMEND_MIN_COMMON_AXES`(기본 3)로 조정합니다.
 
 ## 검증
 
