@@ -1,4 +1,5 @@
 """Opt-in PostgreSQL integration for reviews and flavor aggregation (disposable schema)."""
+import json
 import os
 import threading
 import uuid
@@ -19,6 +20,7 @@ from bottleuniverse.database import Base, get_db
 from bottleuniverse.flavor.axes import AXES
 from bottleuniverse.reviews import service
 from bottleuniverse.reviews.analysis import AnalysisError, AnalysisResult, AnalyzerUnavailable
+from bottleuniverse.reviews.import_product_flavor import InvalidFlavorFile, import_flavor_file
 from bottleuniverse.reviews.config import ReviewSettings, get_review_settings
 from bottleuniverse.reviews.models import FlavorObservation, ProductReview
 from bottleuniverse.reviews.worker import run_batch
@@ -526,3 +528,70 @@ def test_stale_processing_is_reclaimed_and_skip_locked_prevents_double_claims(cl
     assert run_batch(pg_sessions, FakeAnalyzer(), QUEUE_SETTINGS).claimed == 0
     state = review_state(pg_sessions, late["id"])
     assert (state[0], state[2], state.idle) == ("failed", "analysis_timeout", True)
+
+
+# ── 상품 AI 향미 점수 적재 ───────────────────────────────────────────────
+DESCRIPTION = "Honeyed and sweet with a big, peaty smoke and a long finish."
+
+
+def flavor_file(tmp_path, flavors, description=DESCRIPTION, product_id="p1"):
+    path = tmp_path / "flavor.json"
+    path.write_text(json.dumps({
+        "version": "test-v1", "source_key": "description", "model_name": "claude-test (session)",
+        "prompt_version": "manual-test", "items": [{"product_id": product_id, "input_hash": service.body_hash(description),
+                                                    "flavors": flavors}]}), encoding="utf-8")
+    return path
+
+
+def set_description(pg_sessions, text_value, product_id="p1"):
+    with pg_sessions.begin() as db:
+        db.execute(text("UPDATE products SET description=:d WHERE id=:id"), {"d": text_value, "id": product_id})
+
+
+def test_import_product_ai_scores_is_idempotent_and_joins_the_aggregate(client, pg_sessions, tmp_path):
+    set_description(pg_sessions, DESCRIPTION)
+    path = flavor_file(tmp_path, [{"axis": "sweetness", "score": 6, "evidence": "Honeyed and sweet"},
+                                  {"axis": "peaty_smoky", "score": 8, "evidence": "a big, peaty smoke"}])
+    assert import_flavor_file(path, pg_sessions, dry_run=True)["inserted"] == 1
+    with pg_sessions() as db:
+        assert db.scalar(text("SELECT count(*) FROM flavor_observations")) == 0
+    assert import_flavor_file(path, pg_sessions)["inserted"] == 1
+    assert import_flavor_file(path, pg_sessions)["unchanged"] == 1
+
+    _, auth = make_user(pg_sessions, "with_ai")
+    client.post("/v1/products/p1/reviews", json=short(sweetness=8), headers=auth)
+    flavor = client.get("/v1/products/p1/flavor").json()
+    assert axis(flavor, "sweetness") == {"axis": "sweetness", "label": "단맛", "average": 7.0, "count": 2}
+    assert axis(flavor, "peaty_smoky")["count"] == 1
+    assert flavor["ai_evaluation_count"] == 1 and flavor["includes_ai"] is True and flavor["user_review_count"] == 1
+    with pg_sessions() as db:
+        row = db.execute(text("SELECT model_name, prompt_version, evidence->>'peaty_smoky' FROM flavor_observations "
+                              "WHERE source_type='product_ai'")).one()
+    assert tuple(row) == ("claude-test (session)", "manual-test", "a big, peaty smoke")
+
+    # 점수가 바뀌면 같은 행을 교체한다(평가 수 그대로).
+    changed = flavor_file(tmp_path, [{"axis": "sweetness", "score": 4, "evidence": "Honeyed and sweet"}])
+    assert import_flavor_file(changed, pg_sessions)["updated"] == 1
+    flavor = client.get("/v1/products/p1/flavor").json()
+    assert axis(flavor, "sweetness")["average"] == 6.0 and axis(flavor, "peaty_smoky")["count"] == 0
+    assert flavor["ai_evaluation_count"] == 1
+
+
+def test_import_skips_changed_descriptions_and_rejects_ungrounded_evidence(client, pg_sessions, tmp_path):
+    set_description(pg_sessions, DESCRIPTION)
+    stale = flavor_file(tmp_path, [{"axis": "sweetness", "score": 6, "evidence": "Honeyed and sweet"}],
+                        description="an older description")
+    report = import_flavor_file(stale, pg_sessions)
+    assert report["description_changed"] == 1 and report["problems"][0]["reason"] == "description_changed"
+
+    bad = flavor_file(tmp_path, [{"axis": "fruity", "score": 6, "evidence": "ripe cherries"}])
+    with pytest.raises(InvalidFlavorFile):
+        import_flavor_file(bad, pg_sessions)
+    assert import_flavor_file(flavor_file(tmp_path, []), pg_sessions)["skipped"] == 1
+    assert import_flavor_file(flavor_file(tmp_path, [], product_id="gone"), pg_sessions)["product_unavailable"] == 1
+    with pg_sessions() as db:
+        assert db.scalar(text("SELECT count(*) FROM flavor_observations")) == 0
+    with pytest.raises(ValueError):
+        with pg_sessions() as db:
+            service.put_product_ai_observation(db, "p1", "description", {"sweetness": 11}, model_name="m",
+                                               prompt_version="v", input_hash="0" * 64)

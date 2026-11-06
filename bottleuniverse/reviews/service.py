@@ -23,7 +23,7 @@ from ..flavor.axes import AXES, SCORE_MAX, SCORE_MIN
 from ..products.models import CatalogProduct
 from . import repository
 from .config import ReviewSettings
-from .models import SOURCE_LONG_REVIEW, SOURCE_SHORT_REVIEW, FlavorObservation, ProductReview
+from .models import SOURCE_LONG_REVIEW, SOURCE_PRODUCT_AI, SOURCE_SHORT_REVIEW, FlavorObservation, ProductReview
 from .schemas import LongReviewIn, ShortReviewIn
 
 ReviewPayload = Union[ShortReviewIn, LongReviewIn]
@@ -180,6 +180,19 @@ def product_flavor(db: Session, product_id: str) -> repository.FlavorAggregate:
     return repository.aggregate_product_flavor(db, product_id)
 
 
+def _clean_scores(scores: dict[str, Optional[int]]) -> dict[str, Optional[int]]:
+    unknown = set(scores) - set(AXES)
+    if unknown:
+        raise ValueError(f"unknown flavor axes: {sorted(unknown)}")
+    clean: dict[str, Optional[int]] = {}
+    for axis in AXES:
+        value = scores.get(axis)
+        if value is not None and (isinstance(value, bool) or not isinstance(value, int) or not SCORE_MIN <= value <= SCORE_MAX):
+            raise ValueError(f"invalid score for {axis}")
+        clean[axis] = value
+    return clean
+
+
 def body_hash(body: str) -> str:
     return hashlib.sha256(body.encode("utf-8")).hexdigest()
 
@@ -202,12 +215,7 @@ def record_long_review_analysis(
     """
     if not model_name or not prompt_version:
         raise ValueError("model_name and prompt_version are required for LLM observations")
-    clean: dict[str, Optional[int]] = {}
-    for axis in AXES:
-        value = scores.get(axis)
-        if value is not None and (isinstance(value, bool) or not isinstance(value, int) or not SCORE_MIN <= value <= SCORE_MAX):
-            raise ValueError(f"invalid score for {axis}")
-        clean[axis] = value
+    clean = _clean_scores(scores)
     review = db.scalar(select(ProductReview).where(ProductReview.id == review_id).with_for_update())
     if review is None or review.review_type != "long" or review.content_version != content_version:
         db.rollback()
@@ -226,6 +234,57 @@ def record_long_review_analysis(
     review.analyzed_at = now
     db.commit()
     return True
+
+
+def put_product_ai_observation(
+    db: Session,
+    product_id: str,
+    source_key: str,
+    scores: dict[str, Optional[int]],
+    *,
+    model_name: str,
+    prompt_version: str,
+    input_hash: str,
+    evidence: Optional[dict] = None,
+) -> str:
+    """상품 설명 등에서 만든 AI 향미 평가를 저장한다. 커밋은 호출 측이 한다.
+
+    같은 (product_id, source_key)는 한 행만 두고 교체하므로 재분석해도 평가 수가 늘지 않는다.
+    근거 있는 점수가 하나도 없으면 기존 평가를 지운다. 반환값: inserted | updated | unchanged | removed | skipped.
+    """
+    if not model_name or not prompt_version or not source_key:
+        raise ValueError("model_name, prompt_version and source_key are required for AI observations")
+    clean = _clean_scores(scores)
+    observation = db.scalar(
+        select(FlavorObservation)
+        .where(FlavorObservation.product_id == product_id, FlavorObservation.source_type == SOURCE_PRODUCT_AI,
+               FlavorObservation.source_key == source_key)
+        .with_for_update()
+    )
+    if not any(value is not None for value in clean.values()):
+        if observation is None:
+            return "skipped"
+        db.delete(observation)
+        return "removed"
+    evidence = evidence or {}
+    if observation is not None and observation.scores() == clean and observation.model_name == model_name \
+            and observation.prompt_version == prompt_version and observation.input_hash == input_hash \
+            and observation.evidence == evidence:
+        return "unchanged"
+    status = "updated"
+    if observation is None:
+        observation = FlavorObservation(id=uuid.uuid4(), product_id=product_id, source_type=SOURCE_PRODUCT_AI,
+                                        source_key=source_key)
+        db.add(observation)
+        status = "inserted"
+    for axis in AXES:
+        setattr(observation, axis, clean[axis])
+    observation.model_name = model_name
+    observation.prompt_version = prompt_version
+    observation.input_hash = input_hash
+    observation.evidence = evidence
+    observation.updated_at = _now()
+    return status
 
 
 @dataclass(frozen=True)
