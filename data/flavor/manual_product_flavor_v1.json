@@ -1,0 +1,4640 @@
+{
+ "version": "manual-session-v1",
+ "source_key": "description",
+ "model_name": "claude-opus-5-5 (Claude Code session)",
+ "prompt_version": "manual-session-v1",
+ "scored_at": "2026-11-07",
+ "description": "주종별 유명 대표 상품의 products.description만 근거로 Claude가 대화 세션에서 직접 채점한 상품 AI 향미 점수. 근거 인용은 설명 원문 그대로이며 ground_scores 검증을 통과했다. flavors가 빈 항목은 설명에 향미 근거가 없어 평가하지 않은 상품이다.",
+ "rules": [
+  "설명에 근거가 있는 항목만 0~10 정수로 채점하고 원문을 인용한다. 사전 지식으로 채우지 않는다.",
+  "강도 표현: big/powerful/full-on/heavily 등 8~9, 단순 언급 5~6, hint/touch/slight 2~3, 없다고 서술 0~1.",
+  "산미는 acidity/tart/crisp/sour처럼 명시된 경우만, 시트러스는 과일향. 캐러멜·토피·바닐라·오크는 woody_vanilla, 커피·코코아·견과·토스트는 nutty_roast.",
+  "15개 항목에 쓴맛(홉) 항목이 없으므로 hoppy/bitter만 있는 맥주 설명은 점수로 옮기지 않는다.",
+  "사케는 빈도순 태그 10개를 규칙으로 변환: 1~3위 6점, 4~7위 5점, 8~10위 4점, 辛口가 甘味보다 앞서면 단맛 2~3점, 중후함·濃厚 바디 7, 軽快 바디 3, キレ 여운 3."
+ ],
+ "items": [
+  {
+   "product_id": "whisky_1975",
+   "name": "Macallan 12 year old",
+   "category": "위스키",
+   "input_hash": "6da1557f03eecd73782f7167e50cd9a42f410025a43b94b7223c39f1a41ca5fd",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 8,
+     "evidence": "a big, deep, oily dram"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "dried pineapple, and raisin"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 4,
+     "evidence": "Brazil nut"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_0345",
+   "name": "Macallan Sherry Oak 18 year old",
+   "category": "위스키",
+   "input_hash": "484b2ae17df83fd08e07f97e94e0e74071a76d00d8222fe68ff954093064f322",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 5,
+     "evidence": "depths of molasses"
+    },
+    {
+     "axis": "tannin",
+     "score": 6,
+     "evidence": "boisterous tannins"
+    },
+    {
+     "axis": "body",
+     "score": 6,
+     "evidence": "natural oiliness in the spirit"
+    },
+    {
+     "axis": "fruity",
+     "score": 8,
+     "evidence": "rich and heavily fruited"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 5,
+     "evidence": "European oak"
+    },
+    {
+     "axis": "spicy",
+     "score": 3,
+     "evidence": "a little moist gingerbread"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_1260",
+   "name": "Glenfiddich 12 year old",
+   "category": "위스키",
+   "input_hash": "33385e8e5af59a959457fda4c0101e3ad913c1107b22947ae8f00d28a1242c2f",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 6,
+     "evidence": "sweet, plump, sultana"
+    },
+    {
+     "axis": "acidity",
+     "score": 4,
+     "evidence": "fresh acidity"
+    },
+    {
+     "axis": "body",
+     "score": 6,
+     "evidence": "more heft"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "pear, apple"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 4,
+     "evidence": "dry nuttiness"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_1264",
+   "name": "Glenfiddich 15 year old",
+   "category": "위스키",
+   "input_hash": "4d959cb8745db56600a83487db34efac1921d669d07deffc64628af91e064296",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 5,
+     "evidence": "sweet dried fruits"
+    },
+    {
+     "axis": "acidity",
+     "score": 4,
+     "evidence": "a little fresh acidity"
+    },
+    {
+     "axis": "tannin",
+     "score": 3,
+     "evidence": "grip and a little"
+    },
+    {
+     "axis": "fruity",
+     "score": 8,
+     "evidence": "The palate is equally fruity"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 3,
+     "evidence": "some currant leaf"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_wd_0793",
+   "name": "Glenlivet 12 year old",
+   "category": "위스키",
+   "input_hash": "73c0750dfc92a667b08447f1d821218c0784e6b3240b4da34eac03a280dd7e89",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 5,
+     "evidence": "a thick creaminess"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "and pineapple"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 7,
+     "evidence": "lily, orchid"
+    },
+    {
+     "axis": "spicy",
+     "score": 2,
+     "evidence": "a sneeze of white pepper"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_wd_0163",
+   "name": "Laphroaig 10 year old",
+   "category": "위스키",
+   "input_hash": "4f2ce16029726b5b2b9b1bbfa262ec3a50ed90ebd9839822be803ef78a67f685",
+   "flavors": [
+    {
+     "axis": "finish",
+     "score": 8,
+     "evidence": "The finish is as big as everything else"
+    },
+    {
+     "axis": "fruity",
+     "score": 3,
+     "evidence": "sweeter fruit notes"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 5,
+     "evidence": "vanilla, caramel, and sweet oak"
+    },
+    {
+     "axis": "spicy",
+     "score": 5,
+     "evidence": "black pepper"
+    },
+    {
+     "axis": "peaty_smoky",
+     "score": 10,
+     "evidence": "uncompromising note of brine-laden peat and iodine"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_0342",
+   "name": "Laphroaig Quarter Cask",
+   "category": "위스키",
+   "input_hash": "e61df13d9bf2ae2c85c747d61803753edff78b890162231945991d7562a6555e",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 7,
+     "evidence": "begins sweet and creamy"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 5,
+     "evidence": "notes of vanilla"
+    },
+    {
+     "axis": "peaty_smoky",
+     "score": 8,
+     "evidence": "peat smoke, seaweed, tar, and medicinal notes"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_0340",
+   "name": "Lagavulin",
+   "category": "위스키",
+   "input_hash": "82c62ddd867492ffdf8556d1bf4d67e8c140820c10861259633bd04799900b5c",
+   "flavors": [
+    {
+     "axis": "acidity",
+     "score": 4,
+     "evidence": "sharp apple"
+    },
+    {
+     "axis": "body",
+     "score": 8,
+     "evidence": "The palate is big, rich, full"
+    },
+    {
+     "axis": "finish",
+     "score": 7,
+     "evidence": "the tarry peatiness lingers longest in the finish"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "lychee and kiwi fruit"
+    },
+    {
+     "axis": "spicy",
+     "score": 5,
+     "evidence": "full, and peppered"
+    },
+    {
+     "axis": "peaty_smoky",
+     "score": 8,
+     "evidence": "rich and peaty malt"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_wd_0162",
+   "name": "Ardbeg 10 year old",
+   "category": "위스키",
+   "input_hash": "314c6ce599d50a4a47700c69810e922d0b1389f0a1a98304b916849807efab96",
+   "flavors": [
+    {
+     "axis": "finish",
+     "score": 7,
+     "evidence": "The finish is long and malty"
+    },
+    {
+     "axis": "fruity",
+     "score": 3,
+     "evidence": "citrus fruits"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 5,
+     "evidence": "black coffee"
+    },
+    {
+     "axis": "peaty_smoky",
+     "score": 9,
+     "evidence": "full-on hot peat"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_0511",
+   "name": "Talisker 10 year old",
+   "category": "위스키",
+   "input_hash": "6ea8eb391dface67339a8b24ff33ff8de699494742dcbafef78bdf9cc0006868",
+   "flavors": [
+    {
+     "axis": "floral_herbal",
+     "score": 3,
+     "evidence": "lemongrass"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 3,
+     "evidence": "light toffee"
+    },
+    {
+     "axis": "spicy",
+     "score": 8,
+     "evidence": "powerfully peppery and salty"
+    },
+    {
+     "axis": "peaty_smoky",
+     "score": 6,
+     "evidence": "smoke, and damp peat"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_0706",
+   "name": "Talisker Storm",
+   "category": "위스키",
+   "input_hash": "314a244ce77d9b77e123ad6ad0f4a84a1e2f3051c62379410b4506f82afa2c57",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 5,
+     "evidence": "Sweet and spicy"
+    },
+    {
+     "axis": "finish",
+     "score": 6,
+     "evidence": "The finish lingers"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "cranberries and black currants"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 3,
+     "evidence": "walnuts"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 4,
+     "evidence": "burning wood embers, vanilla"
+    },
+    {
+     "axis": "spicy",
+     "score": 6,
+     "evidence": "plus black pepper"
+    },
+    {
+     "axis": "peaty_smoky",
+     "score": 6,
+     "evidence": "peat smoke is always present"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_0482",
+   "name": "Highland Park 12 Year Old",
+   "category": "위스키",
+   "input_hash": "6769ea22c7643a11cd82e4cf16b6b50368d58253508e394e251a94773ac19977",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 5,
+     "evidence": "Smooth and honeyed"
+    },
+    {
+     "axis": "finish",
+     "score": 6,
+     "evidence": "warm, lengthy"
+    },
+    {
+     "axis": "fruity",
+     "score": 4,
+     "evidence": "citrus fruits"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 6,
+     "evidence": "fragrant and floral, with hints of heather"
+    },
+    {
+     "axis": "spicy",
+     "score": 2,
+     "evidence": "some spice"
+    },
+    {
+     "axis": "peaty_smoky",
+     "score": 3,
+     "evidence": "slightly peaty finish"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_wd_0697",
+   "name": "Balvenie 12 year old The Sweet Toast of American Oak",
+   "category": "위스키",
+   "input_hash": "ec2833fb83e6f2df67063b6b13add9dcb86fcf50f7ff36a32df2421d9f90e8e5",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 5,
+     "evidence": "Honey, vanilla"
+    },
+    {
+     "axis": "finish",
+     "score": 5,
+     "evidence": "medium-length finish"
+    },
+    {
+     "axis": "fruity",
+     "score": 4,
+     "evidence": "citrus fruit"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 4,
+     "evidence": "walnuts"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 6,
+     "evidence": "lively oak"
+    },
+    {
+     "axis": "spicy",
+     "score": 7,
+     "evidence": "lots of wood spice"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_wd_0683",
+   "name": "Glenmorangie Original",
+   "category": "위스키",
+   "input_hash": "b8ae8f6df49bec02af170531fc47ee06d6b384ae9dba382f5c3da99662f7b0d1",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 6,
+     "evidence": "honey, vanilla, sweet orange, and caramel"
+    },
+    {
+     "axis": "body",
+     "score": 5,
+     "evidence": "rounded, buttery palate"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "red apples"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 5,
+     "evidence": "Hazelnuts dipped in honey"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 5,
+     "evidence": "Vanilla and cocoa powder"
+    },
+    {
+     "axis": "spicy",
+     "score": 2,
+     "evidence": "lightly spiced finish"
+    },
+    {
+     "axis": "peaty_smoky",
+     "score": 1,
+     "evidence": "just a hint of smoke"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_wd_0472",
+   "name": "Glenmorangie Lasanta 12 year old",
+   "category": "위스키",
+   "input_hash": "a8605e754ab244a12f6fc9e8b52fe7c51ef103cdab5088f0f11a27988ba8e3ab",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 7,
+     "evidence": "sweet palate"
+    },
+    {
+     "axis": "body",
+     "score": 7,
+     "evidence": "on the full"
+    },
+    {
+     "axis": "finish",
+     "score": 7,
+     "evidence": "The finish is long and smooth"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "spicy dried fruit and orange notes"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 6,
+     "evidence": "milk chocolate, and hazelnuts"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 5,
+     "evidence": "caramel, milk chocolate, nutmeg, and oak"
+    },
+    {
+     "axis": "spicy",
+     "score": 5,
+     "evidence": "Spicy sultanas"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_wd_0687",
+   "name": "Glenmorangie Quinta Ruban 12 year old",
+   "category": "위스키",
+   "input_hash": "1b2b4a29981f1028381f492dfee86ed9154f46fe8c12d5004a529805de4675cd",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 8,
+     "evidence": "sticky sweetness"
+    },
+    {
+     "axis": "body",
+     "score": 7,
+     "evidence": "sweet, viscous palate"
+    },
+    {
+     "axis": "finish",
+     "score": 6,
+     "evidence": "lingers through the finish"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "Stewed fruits"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 3,
+     "evidence": "milky coffee"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 4,
+     "evidence": "port-soaked oak"
+    },
+    {
+     "axis": "spicy",
+     "score": 4,
+     "evidence": "cloves"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_1987",
+   "name": "Oban 14 year old",
+   "category": "위스키",
+   "input_hash": "d5bbbe4434239e8be49ab80e598f866caea78f0b2154c84540f50b7799608733",
+   "flavors": [
+    {
+     "axis": "acidity",
+     "score": 4,
+     "evidence": "zesty-zingy"
+    },
+    {
+     "axis": "fruity",
+     "score": 4,
+     "evidence": "orange oils"
+    },
+    {
+     "axis": "spicy",
+     "score": 5,
+     "evidence": "occasionally salty spiciness"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_wd_0582",
+   "name": "Dalmore 12 year old",
+   "category": "위스키",
+   "input_hash": "f2ca9d5355dbd360fbc9fbbe78008abfca634dc7d906211c0670688b44caa5d4",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 6,
+     "evidence": "barley sugar"
+    },
+    {
+     "axis": "finish",
+     "score": 7,
+     "evidence": "long-lasting dark chocolate"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "Tangerines"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 4,
+     "evidence": "milky coffee"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 5,
+     "evidence": "soft toffee"
+    },
+    {
+     "axis": "spicy",
+     "score": 5,
+     "evidence": "ginger"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_wd_0273",
+   "name": "Bowmore 12 year old",
+   "category": "위스키",
+   "input_hash": "52d2266b2f0c5aca737abe9284cc6d4b842430030007ea34827688e4f090cdde",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 5,
+     "evidence": "Peaches, honey"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "tropical fruit"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 3,
+     "evidence": "floral notes"
+    },
+    {
+     "axis": "peaty_smoky",
+     "score": 6,
+     "evidence": "more full-on smoke"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_2029",
+   "name": "Bruichladdich Laddie Eight 8 year old",
+   "category": "위스키",
+   "input_hash": "5b7cd7dccb2d2105c2487b1f45c3603d75bee8465a920deb90d7a77ccd3892ce",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 4,
+     "evidence": "sweet barley"
+    },
+    {
+     "axis": "acidity",
+     "score": 4,
+     "evidence": "a needed clean acidity"
+    },
+    {
+     "axis": "body",
+     "score": 7,
+     "evidence": "thick, buttery/creamy opening"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 3,
+     "evidence": "floral notes"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 4,
+     "evidence": "settles into vanilla"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_wd_0524",
+   "name": "Springbank 10 year old",
+   "category": "위스키",
+   "input_hash": "901f50792b7083d9bf68d403daae3dd39c975ae9aa313ce2fd93f9d806aa7e35",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 5,
+     "evidence": "honey, and coconut"
+    },
+    {
+     "axis": "body",
+     "score": 7,
+     "evidence": "Mouthcoating in texture"
+    },
+    {
+     "axis": "finish",
+     "score": 7,
+     "evidence": "a long appetizing briny finish"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 6,
+     "evidence": "creamy vanilla"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_0984",
+   "name": "Aberlour 12 year old",
+   "category": "위스키",
+   "input_hash": "6e54f1829826141368b02648f39667e6ef8072879582cef0bcc86015db5eea0d",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 6,
+     "evidence": "honey, and cream"
+    },
+    {
+     "axis": "finish",
+     "score": 6,
+     "evidence": "lingering finish"
+    },
+    {
+     "axis": "fruity",
+     "score": 7,
+     "evidence": "figs, sultanas, orange"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 3,
+     "evidence": "plain chocolate"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 4,
+     "evidence": "and caramel"
+    },
+    {
+     "axis": "spicy",
+     "score": 4,
+     "evidence": "sweet spicy sherry"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_0396",
+   "name": "Aberlour a'bunadh",
+   "category": "위스키",
+   "input_hash": "ac6fe52daf69fdf68738086c8b7acb696d7d807fadd66bcc6b0b2169b817f479",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 7,
+     "evidence": "drenched with honey and caramel"
+    },
+    {
+     "axis": "body",
+     "score": 8,
+     "evidence": "Full, rich texture and body-almost chewy"
+    },
+    {
+     "axis": "alcohol_burn",
+     "score": 5,
+     "evidence": "warming"
+    },
+    {
+     "axis": "finish",
+     "score": 7,
+     "evidence": "Long, warming, slightly spicy finish"
+    },
+    {
+     "axis": "fruity",
+     "score": 8,
+     "evidence": "complex ripe fruit"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 2,
+     "evidence": "hint of mint"
+    },
+    {
+     "axis": "spicy",
+     "score": 3,
+     "evidence": "slightly spicy"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_wd_0623",
+   "name": "Glendronach 12 year old",
+   "category": "위스키",
+   "input_hash": "73e9814ff1584b113743026f3487b839f0a0feb8b95d9cb0c4389fff38d1973f",
+   "flavors": [
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "sherried fruit"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 4,
+     "evidence": "and nuts"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 5,
+     "evidence": "burnt caramel, light toffee"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_wd_0084",
+   "name": "GlenDronach 15 year old",
+   "category": "위스키",
+   "input_hash": "18c43cd8ec5ff3d6ac2978acc77018612d40538f90f4a9a509d94cdc733b7d82",
+   "flavors": [
+    {
+     "axis": "tannin",
+     "score": 6,
+     "evidence": "Nice tannic grip"
+    },
+    {
+     "axis": "body",
+     "score": 7,
+     "evidence": "more viscous"
+    },
+    {
+     "axis": "fruity",
+     "score": 8,
+     "evidence": "raisin, orange marmalade"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 4,
+     "evidence": "mixed nuts"
+    },
+    {
+     "axis": "spicy",
+     "score": 3,
+     "evidence": "cinnamon bun"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_1023",
+   "name": "Bunnahabhain 12 year old",
+   "category": "위스키",
+   "input_hash": "9d9a2b5d7588faaa616ca6b29c4e9313b911ead460cf75edcc2b07dcfd536b88",
+   "flavors": [
+    {
+     "axis": "fruity",
+     "score": 3,
+     "evidence": "berries"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 3,
+     "evidence": "and nuts"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 4,
+     "evidence": "Vanilla fudge"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_0625",
+   "name": "Caol Ila 12 year old",
+   "category": "위스키",
+   "input_hash": "4c54a64d49122c668c3720aa6e2caf1f649f2a48c44d3164ed3aa65ef4d2194c",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 6,
+     "evidence": "A delicious oiliness"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 3,
+     "evidence": "seashore and grass"
+    },
+    {
+     "axis": "peaty_smoky",
+     "score": 5,
+     "evidence": "The peatiness"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_1883",
+   "name": "Kilchoman Machir Bay 2013 Release",
+   "category": "위스키",
+   "input_hash": "882fc2b7ee292ec75630a2f4ef7d614bba3aba98978bb77f6db6eefa6c111130",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 5,
+     "evidence": "The palate is sweet"
+    },
+    {
+     "axis": "acidity",
+     "score": 4,
+     "evidence": "sweet, sour, and smoky"
+    },
+    {
+     "axis": "fruity",
+     "score": 3,
+     "evidence": "white peaches"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 3,
+     "evidence": "light flowers"
+    },
+    {
+     "axis": "spicy",
+     "score": 5,
+     "evidence": "a peppery palate"
+    },
+    {
+     "axis": "peaty_smoky",
+     "score": 6,
+     "evidence": "Here is smoke"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_1481",
+   "name": "Glenfarclas 105",
+   "category": "위스키",
+   "input_hash": "1e73bbbcaeb93b2ccbc683a769d5ae53822990fa69dfb700da4ff92b44c3cb10",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 7,
+     "evidence": "showing heft"
+    },
+    {
+     "axis": "alcohol_burn",
+     "score": 5,
+     "evidence": "The alcohol, though high, is not obtrusive"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "orange marmalade"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 4,
+     "evidence": "toffeed depth"
+    },
+    {
+     "axis": "peaty_smoky",
+     "score": 1,
+     "evidence": "a hint of smoke"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_1036",
+   "name": "Cragganmore 12 year old",
+   "category": "위스키",
+   "input_hash": "59d490727892a8dc4030586e5d97c868a8208cd9154fe708c59911a96dcf5242",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 7,
+     "evidence": "lots of honey"
+    },
+    {
+     "axis": "fruity",
+     "score": 4,
+     "evidence": "hawthorn berries"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 4,
+     "evidence": "black currant leaf"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 4,
+     "evidence": "A chestnut note"
+    },
+    {
+     "axis": "peaty_smoky",
+     "score": 2,
+     "evidence": "a hint of smoke lurks"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_1244",
+   "name": "Dalwhinnie 15 year old",
+   "category": "위스키",
+   "input_hash": "a963e18af379ea57cc51c882ce67caa77a06755a3dcc2bd1bc6d26ca8fb6ec78",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 7,
+     "evidence": "honeyed sweetness"
+    },
+    {
+     "axis": "body",
+     "score": 6,
+     "evidence": "Thick in the center"
+    },
+    {
+     "axis": "fruity",
+     "score": 4,
+     "evidence": "caramelized fruits"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 2,
+     "evidence": "a light touch of fennel"
+    },
+    {
+     "axis": "peaty_smoky",
+     "score": 0,
+     "evidence": "smoky, but the nose"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_1668",
+   "name": "Glen Grant 12 year old",
+   "category": "위스키",
+   "input_hash": "e2ae0cce37bc4912c6eb1d52af80b0a6bff3516259bc33f8e1c74dd820cb59cf",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 4,
+     "evidence": "apple syrup"
+    },
+    {
+     "axis": "body",
+     "score": 3,
+     "evidence": "a little more weight, but just a little"
+    },
+    {
+     "axis": "fruity",
+     "score": 7,
+     "evidence": "fresh apple and pear notes"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 5,
+     "evidence": "spring flowers"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 3,
+     "evidence": "toffee"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_0799",
+   "name": "BenRiach 10 year old",
+   "category": "위스키",
+   "input_hash": "71b4e796233dbe5225fad0b75a90b61aaa01e030b403945955fb0bd26e99a4d9",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 6,
+     "evidence": "gentle, sweet, honeycomb nose"
+    },
+    {
+     "axis": "body",
+     "score": 5,
+     "evidence": "a distillate with good weight"
+    },
+    {
+     "axis": "fruity",
+     "score": 4,
+     "evidence": "some banana"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 2,
+     "evidence": "honeysuckle"
+    },
+    {
+     "axis": "spicy",
+     "score": 4,
+     "evidence": "signature spicy finish"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_wd_0934",
+   "name": "Arran 12 year old",
+   "category": "위스키",
+   "input_hash": "92d51660697e0540f411ae2d898892c865d532980693eb4b7285a1c8aad25016",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 7,
+     "evidence": "layers of sweetness"
+    },
+    {
+     "axis": "body",
+     "score": 5,
+     "evidence": "Creamy on the palate"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "caramel apple, fried banana"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 3,
+     "evidence": "nutty/burnt rubber note"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 5,
+     "evidence": "vanilla cream"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_0964",
+   "name": "Jura 10",
+   "category": "위스키",
+   "input_hash": "449da4b912b832d8d0be3da3a386b3bbe253e5643dfdf00c6d9404e90ffb4403",
+   "flavors": [
+    {
+     "axis": "finish",
+     "score": 5,
+     "evidence": "medium-length finish"
+    },
+    {
+     "axis": "fruity",
+     "score": 7,
+     "evidence": "overripe Jaffa oranges"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 5,
+     "evidence": "coffee grounds"
+    },
+    {
+     "axis": "spicy",
+     "score": 5,
+     "evidence": "white pepper"
+    },
+    {
+     "axis": "peaty_smoky",
+     "score": 1,
+     "evidence": "very subtle smokiness"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_1612",
+   "name": "Johnnie Walker Red Label",
+   "category": "위스키",
+   "input_hash": "f269972bf7aeba9515bbae63e0c5cd654cc70b8aa516eb8fe9cecb247ccde420",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 3,
+     "evidence": "gentle fudge"
+    },
+    {
+     "axis": "acidity",
+     "score": 3,
+     "evidence": "a little sourness to finish"
+    },
+    {
+     "axis": "alcohol_burn",
+     "score": 2,
+     "evidence": "Mild, agreeably smooth"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "Fresh apple juice"
+    },
+    {
+     "axis": "spicy",
+     "score": 5,
+     "evidence": "cracked black pepper"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_0777",
+   "name": "Johnnie Walker Black Label 12 year old",
+   "category": "위스키",
+   "input_hash": "e49d986ec9afa7e5a7cf0f375533364095b64ace30451155d4f00eb6cdd2066c",
+   "flavors": [
+    {
+     "axis": "fruity",
+     "score": 3,
+     "evidence": "mashed banana"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 4,
+     "evidence": "whole almond"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 5,
+     "evidence": "Toffee, swirling caramel"
+    },
+    {
+     "axis": "peaty_smoky",
+     "score": 3,
+     "evidence": "twisting white smoke"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_0001",
+   "name": "Johnnie Walker Blue Label",
+   "category": "위스키",
+   "input_hash": "fc7f7202be1a0afc67f7ab990a5ea9b6074e1200aca66ed87fed3c8d2ddb9594",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 5,
+     "evidence": "banoffee pie sweetness"
+    },
+    {
+     "axis": "finish",
+     "score": 7,
+     "evidence": "An abiding finish"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "bountiful fruits of ripe peach"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 5,
+     "evidence": "seeds scraped from vanilla beans"
+    },
+    {
+     "axis": "spicy",
+     "score": 6,
+     "evidence": "peppercorn, coriander seeds, and star anise"
+    },
+    {
+     "axis": "peaty_smoky",
+     "score": 6,
+     "evidence": "pervasive smoke"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_1197",
+   "name": "Chivas Regal 12 year old",
+   "category": "위스키",
+   "input_hash": "a45eeb5f43093a4223eda4931db363efecfaead4c7092e626110353021f74146",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 5,
+     "evidence": "Dry and sweet"
+    },
+    {
+     "axis": "body",
+     "score": 6,
+     "evidence": "Pleasingly oily"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 4,
+     "evidence": "fresh cut flowers"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 4,
+     "evidence": "cocoa, hazelnut"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 4,
+     "evidence": "vanilla sponge"
+    },
+    {
+     "axis": "spicy",
+     "score": 3,
+     "evidence": "gentle spices"
+    },
+    {
+     "axis": "peaty_smoky",
+     "score": 1,
+     "evidence": "a waft of smoke"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_2071",
+   "name": "Ballantine’s Finest",
+   "category": "위스키",
+   "input_hash": "9d79fdb2efd65dbddf6a7895fdc85cb3227cdf6f7fa327f855f422471b368080",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 5,
+     "evidence": "Sweet barley"
+    },
+    {
+     "axis": "body",
+     "score": 2,
+     "evidence": "light-textured"
+    },
+    {
+     "axis": "fruity",
+     "score": 4,
+     "evidence": "concentrated orange"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 3,
+     "evidence": "light caramel"
+    },
+    {
+     "axis": "spicy",
+     "score": 2,
+     "evidence": "a low rumble of spice"
+    },
+    {
+     "axis": "peaty_smoky",
+     "score": 2,
+     "evidence": "a lick of bonfire smoke"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_wd_0684",
+   "name": "Monkey Shoulder",
+   "category": "위스키",
+   "input_hash": "af98a223121850605b2f32b71b0e24df6b5d64bfb68819dad259eaafe099e7d8",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 4,
+     "evidence": "butterscotch"
+    },
+    {
+     "axis": "acidity",
+     "score": 5,
+     "evidence": "a fresh acidic tartness"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "fresh green apples"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 5,
+     "evidence": "Brazil nut, chocolate"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 5,
+     "evidence": "toasted oak"
+    },
+    {
+     "axis": "spicy",
+     "score": 6,
+     "evidence": "peppery spices"
+    }
+   ]
+  },
+  {
+   "product_id": "jpwhisky_011",
+   "name": "Yamazaki 12 Year Old",
+   "category": "위스키",
+   "input_hash": "39997afcc1426daa83965474d8f2f1ace8d81f768bab24c35aa6b04a4bad85ed",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 7,
+     "evidence": "the body is pretty full and substantial"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "banana is the tropical fruit"
+    }
+   ]
+  },
+  {
+   "product_id": "jpwhisky_005",
+   "name": "Hibiki 12 Year Old",
+   "category": "위스키",
+   "input_hash": "457bd9f338a4ce1b103840782e250c6d802362fff06cacc86e00f5804a0b51e8",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 5,
+     "evidence": "warm sweetness"
+    },
+    {
+     "axis": "alcohol_burn",
+     "score": 4,
+     "evidence": "could have done with a touch less"
+    }
+   ]
+  },
+  {
+   "product_id": "jpwhisky_015",
+   "name": "Hakushu 12 Year Old",
+   "category": "위스키",
+   "input_hash": "71c4259d4d2fa04e6ab0d4601fa7048cd401294a43579d3be6f5b06dd5fbb6e7",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 4,
+     "evidence": "just sweet enough"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 4,
+     "evidence": "a sweet terpentine"
+    },
+    {
+     "axis": "peaty_smoky",
+     "score": 4,
+     "evidence": "just peaty enough"
+    }
+   ]
+  },
+  {
+   "product_id": "jpwhisky_006",
+   "name": "Nikka Taketsuru Pure Malt",
+   "category": "위스키",
+   "input_hash": "96b8e3ba6537e7afb53e6dc41429efaceabc8ab9216f5f732a3728d9f8e8f2da",
+   "flavors": [
+    {
+     "axis": "peaty_smoky",
+     "score": 0,
+     "evidence": "there is no smokiness"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_wp_0329",
+   "name": "Maker's Mark",
+   "category": "위스키",
+   "input_hash": "5e390d2127fe40124f4ab189c34d8659ba3271013db23d57f571f2873d41c908",
+   "flavors": [
+    {
+     "axis": "fruity",
+     "score": 4,
+     "evidence": "apple"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 6,
+     "evidence": "vanilla, caramel"
+    },
+    {
+     "axis": "spicy",
+     "score": 4,
+     "evidence": "cinnamon"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_wp_0113",
+   "name": "Buffalo Trace",
+   "category": "위스키",
+   "input_hash": "d8e5ed72dd1fa1626e73a06faaf243714b96c83ff9d60d6d6aee4a976260412c",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 4,
+     "evidence": "butterscotch"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 6,
+     "evidence": "caramel"
+    },
+    {
+     "axis": "spicy",
+     "score": 4,
+     "evidence": "cinnamon"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_wp_0438",
+   "name": "Woodford Reserve",
+   "category": "위스키",
+   "input_hash": "6cc436c282b3641f3001bfac1e8543b0a45ec0fb2127303fcb2958585f4e2304",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 4,
+     "evidence": "sweet"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "orange, citrus"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 4,
+     "evidence": "chocolate"
+    },
+    {
+     "axis": "spicy",
+     "score": 4,
+     "evidence": "cinnamon"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_wp_0262",
+   "name": "Jameson",
+   "category": "위스키",
+   "input_hash": "190a3cde1e488e35a027cdadc90ea9a9a1c86260fb1c2e3aa6a73110b3790b3f",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 4,
+     "evidence": "honey"
+    },
+    {
+     "axis": "alcohol_burn",
+     "score": 2,
+     "evidence": "light, mild"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "banana, fruity"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 4,
+     "evidence": "vanilla"
+    },
+    {
+     "axis": "spicy",
+     "score": 4,
+     "evidence": "ginger, clove"
+    }
+   ]
+  },
+  {
+   "product_id": "whisky_wp_0278",
+   "name": "Kavalan Concertmaster",
+   "category": "위스키",
+   "input_hash": "2e87376651e59c5bb42eac04a75d36eb0d676f570b3be04f0f9bd513ad96cdc7",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 4,
+     "evidence": "honey"
+    },
+    {
+     "axis": "fruity",
+     "score": 4,
+     "evidence": "fruity"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 5,
+     "evidence": "coffee"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 5,
+     "evidence": "butterscotch, vanilla"
+    },
+    {
+     "axis": "spicy",
+     "score": 4,
+     "evidence": "ginger"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_111760",
+   "name": "Château Margaux 2010  Margaux",
+   "category": "와인",
+   "input_hash": "49f4bd61630313a887af1485cf3c9677b8376805291f5e8c3acaebc1b76111d0",
+   "flavors": [
+    {
+     "axis": "tannin",
+     "score": 7,
+     "evidence": "firm, dense structure"
+    },
+    {
+     "axis": "fruity",
+     "score": 8,
+     "evidence": "the fruit, so rich and powerful"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 4,
+     "evidence": "Dark chocolate"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 6,
+     "evidence": "layers of wood"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_021080",
+   "name": "Château Lafite Rothschild 2011  Pauillac",
+   "category": "와인",
+   "input_hash": "b6a5851c6156c2eec9e2974d113d86d1e3466bc895a551255cbc1e446fc44bc1",
+   "flavors": [
+    {
+     "axis": "tannin",
+     "score": 9,
+     "evidence": "immensely dense tannic structure"
+    },
+    {
+     "axis": "body",
+     "score": 7,
+     "evidence": "a solid feel"
+    },
+    {
+     "axis": "fruity",
+     "score": 7,
+     "evidence": "ripe black currant and berry fruits"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_108646",
+   "name": "Château Latour 2011  Pauillac",
+   "category": "와인",
+   "input_hash": "8f26894f8be4a8773d275ba2ff92c2f338ae8065c2aaef71b48e24922be4fa21",
+   "flavors": [
+    {
+     "axis": "tannin",
+     "score": 8,
+     "evidence": "Big tannins"
+    },
+    {
+     "axis": "fruity",
+     "score": 7,
+     "evidence": "strong black plum and berry flavors"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_021096",
+   "name": "Château Mouton Rothschild 2011  Pauillac",
+   "category": "와인",
+   "input_hash": "5943a9384ddb268981e86a46f4b3bea94f67493af5c0c1cbe9434a876a874a38",
+   "flavors": [
+    {
+     "axis": "acidity",
+     "score": 4,
+     "evidence": "and freshness"
+    },
+    {
+     "axis": "tannin",
+     "score": 6,
+     "evidence": "solid tannins"
+    },
+    {
+     "axis": "body",
+     "score": 4,
+     "evidence": "There is a lightness"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "layers of fruitiness"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_054299",
+   "name": "Château Haut-Brion 2013  Pessac-Léognan",
+   "category": "와인",
+   "input_hash": "6570675b1a401f725e64a4ce338b53f9cda07c84af3fb2525beb4eff1e9cbb55",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 6,
+     "evidence": "opulent and generous"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "hints of apricots as well as citrus"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_015841",
+   "name": "Château Pétrus 2014  Pomerol",
+   "category": "와인",
+   "input_hash": "1ef1c9fc8c24557180c8aae27b8c419138714efeb3daab1be0b1731f4b718342",
+   "flavors": [
+    {
+     "axis": "acidity",
+     "score": 5,
+     "evidence": "The acidity and the rich fruit"
+    },
+    {
+     "axis": "tannin",
+     "score": 8,
+     "evidence": "the dense tannins"
+    },
+    {
+     "axis": "fruity",
+     "score": 7,
+     "evidence": "rich blackberry flavors"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_111756",
+   "name": "Château Cheval Blanc 2010  Saint-Émilion",
+   "category": "와인",
+   "input_hash": "6587b09b09bbc6ae58fc4310d1a1ffac23bf248066dc82abf84f4e2ffa6e5b0a",
+   "flavors": [
+    {
+     "axis": "acidity",
+     "score": 5,
+     "evidence": "balanced acidity"
+    },
+    {
+     "axis": "tannin",
+     "score": 5,
+     "evidence": "velvety tannins"
+    },
+    {
+     "axis": "fruity",
+     "score": 8,
+     "evidence": "swathes of black-currant and black-cherry fruits"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 5,
+     "evidence": "beautifully structured and perfumed"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_113931",
+   "name": "Château d'Yquem 2005  Sauternes",
+   "category": "와인",
+   "input_hash": "3569b693e0b13d1fa060d0014b37c38e8431df03826fd2cd330c895d082b749f",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 3,
+     "evidence": "This isn't sweet, but just so wonderfully rich"
+    },
+    {
+     "axis": "body",
+     "score": 8,
+     "evidence": "so wonderfully rich"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "Apricot"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 3,
+     "evidence": "marzipan"
+    },
+    {
+     "axis": "spicy",
+     "score": 4,
+     "evidence": "a spicy bite"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_028151",
+   "name": "Opus One 2006 Red (Napa Valley)",
+   "category": "와인",
+   "input_hash": "29f44d7d395b3504f44de4d833825574d76fdf3031be08eabcf4951b0569b982",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 3,
+     "evidence": "crunchy vanilla granola sweetness"
+    },
+    {
+     "axis": "tannin",
+     "score": 5,
+     "evidence": "fine tannic structure"
+    },
+    {
+     "axis": "fruity",
+     "score": 7,
+     "evidence": "plenty of forward cherries and black raspberries"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 6,
+     "evidence": "rich notes of spiced oak"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_077029",
+   "name": "Penfolds 2008 Grange Shiraz (South Australia)",
+   "category": "와인",
+   "input_hash": "2b9df6cb1bd7799fdc3e92992e82f6cee8b995ed529314c8ec462185d73480e3",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 9,
+     "evidence": "a full-bodied, richly textured package"
+    },
+    {
+     "axis": "fruity",
+     "score": 9,
+     "evidence": "Huge fruit"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 9,
+     "evidence": "huge oak"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_114347",
+   "name": "Cloudy Bay 2015 Sauvignon Blanc (Marlborough)",
+   "category": "와인",
+   "input_hash": "4fc526bdaa8d1c415ba903770e633efeaa20c6edb8812eaa9940db8aec78cbc7",
+   "flavors": [
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "primarily grapefruit"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 4,
+     "evidence": "snow pea"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_033554",
+   "name": "Kim Crawford 2016 Sauvignon Blanc (Marlborough)",
+   "category": "와인",
+   "input_hash": "52f3966323348ced2dc6e1fa3cc4b9d06b8432368c2f454d337c0b56e0a47de0",
+   "flavors": [
+    {
+     "axis": "finish",
+     "score": 3,
+     "evidence": "finish doesn"
+    },
+    {
+     "axis": "fruity",
+     "score": 4,
+     "evidence": "a citrusy, pithy palate"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 4,
+     "evidence": "white flowers"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 3,
+     "evidence": "almonds"
+    },
+    {
+     "axis": "spicy",
+     "score": 3,
+     "evidence": "aromas of ginger"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_026890",
+   "name": "Tenuta San Guido 2013  Bolgheri Sassicaia",
+   "category": "와인",
+   "input_hash": "c37e6a415086e77969ae8b1f26f703a8d9888d151b58f8bede7676c8795a4b94",
+   "flavors": [
+    {
+     "axis": "acidity",
+     "score": 7,
+     "evidence": "bright acidity"
+    },
+    {
+     "axis": "tannin",
+     "score": 6,
+     "evidence": "firm, polished tannins"
+    },
+    {
+     "axis": "fruity",
+     "score": 7,
+     "evidence": "bright red currant, red raspberry"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 3,
+     "evidence": "chopped herb"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 3,
+     "evidence": "cedar"
+    },
+    {
+     "axis": "spicy",
+     "score": 4,
+     "evidence": "white pepper"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_021094",
+   "name": "Marchesi Antinori 2010 Tignanello Red (Toscana)",
+   "category": "와인",
+   "input_hash": "1aa7a332e325f0169f6927787211e60eef923ba96dd7e75464fd309d37e092f2",
+   "flavors": [
+    {
+     "axis": "acidity",
+     "score": 5,
+     "evidence": "fresh acidity"
+    },
+    {
+     "axis": "tannin",
+     "score": 5,
+     "evidence": "polished tannins"
+    },
+    {
+     "axis": "fruity",
+     "score": 7,
+     "evidence": "succulent black cherry"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 4,
+     "evidence": "mocha"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 3,
+     "evidence": "cedar aromas"
+    },
+    {
+     "axis": "spicy",
+     "score": 5,
+     "evidence": "cracked black pepper"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_108649",
+   "name": "Ornellaia 2010  Bolgheri Superiore",
+   "category": "와인",
+   "input_hash": "e18ccb832c30c1886902021eab63e143182bd6f53054620ad5b39b133b035024",
+   "flavors": [
+    {
+     "axis": "acidity",
+     "score": 5,
+     "evidence": "fresh acidity"
+    },
+    {
+     "axis": "tannin",
+     "score": 5,
+     "evidence": "smooth, velvety tannins"
+    },
+    {
+     "axis": "fruity",
+     "score": 7,
+     "evidence": "intense blackberry flavors"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 6,
+     "evidence": "crushed blue flowers"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 3,
+     "evidence": "mocha"
+    },
+    {
+     "axis": "spicy",
+     "score": 4,
+     "evidence": "white pepper"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_076404",
+   "name": "Gaja 2012  Barbaresco",
+   "category": "와인",
+   "input_hash": "354237ad88adfa4b4be97568221ed3deb2591a01be6c5eee0b2bd0c0526f1cbd",
+   "flavors": [
+    {
+     "axis": "tannin",
+     "score": 6,
+     "evidence": "tightly woven but refined tannins"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "black cherry, raspberry"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 5,
+     "evidence": "pressed violet"
+    },
+    {
+     "axis": "spicy",
+     "score": 5,
+     "evidence": "sweet baking spice"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_095065",
+   "name": "Moët & Chandon 2005 Dom Pérignon Brut  (Champagne)",
+   "category": "와인",
+   "input_hash": "7c7f147f7153621df12f728ecd6b53d66355575e337f0ea18c9ccd3d2e90fafd",
+   "flavors": [
+    {
+     "axis": "acidity",
+     "score": 5,
+     "evidence": "bringing together acidity"
+    },
+    {
+     "axis": "body",
+     "score": 6,
+     "evidence": "round texture"
+    },
+    {
+     "axis": "carbonation",
+     "score": 5,
+     "evidence": "the creamy mousse"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 6,
+     "evidence": "gloriously ripe and toasty"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_030728",
+   "name": "Moët & Chandon NV Impérial Brut  (Champagne)",
+   "category": "와인",
+   "input_hash": "e015975c892daafbfa23012e2ceb9ce482af320db9d014ce643682cc6c117cb4",
+   "flavors": [
+    {
+     "axis": "acidity",
+     "score": 6,
+     "evidence": "lemon zest acidity"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "ripe apple flavors"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_020171",
+   "name": "Veuve Clicquot Ponsardin NV Yellow Label Brut  (Champagne)",
+   "category": "와인",
+   "input_hash": "a221a26d1d834aa01754bd1d9fde88d08cec4d4c6715dc3f712b733a7409753d",
+   "flavors": [
+    {
+     "axis": "acidity",
+     "score": 6,
+     "evidence": "bright acidity"
+    },
+    {
+     "axis": "body",
+     "score": 5,
+     "evidence": "soft, creamy texture"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "fresh and fragrant fruit"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_036529",
+   "name": "Krug 2002 Brut  (Champagne)",
+   "category": "와인",
+   "input_hash": "3967651a3ef77ae21e31deb4129f848fe8a12955624b80d950354297208d0e60",
+   "flavors": [
+    {
+     "axis": "acidity",
+     "score": 7,
+     "evidence": "acidity cuts into the wine"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "rich apple and green fruits"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 3,
+     "evidence": "perfumed line of freshness"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_006028",
+   "name": "Bollinger NV Special Cuvée Brut  (Champagne)",
+   "category": "와인",
+   "input_hash": "0071653b747047bbb4b77f69ed7ef973e90c9cf1fa9d209073b13bd4592f3257",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 7,
+     "evidence": "almost thick and doughy"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "orange and grapefruit range"
+    },
+    {
+     "axis": "yeasty_earthy",
+     "score": 7,
+     "evidence": "quite leesy"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_095069",
+   "name": "Louis Roederer 2007 Cristal Brut  (Champagne)",
+   "category": "와인",
+   "input_hash": "63ce632022fdb4296bb4ef15b38b4d39d9fe4c53c6135f974f003d9bdb9bfad4",
+   "flavors": [
+    {
+     "axis": "acidity",
+     "score": 5,
+     "evidence": "fragrant acidity"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "ripe with apples"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 3,
+     "evidence": "hinting at almonds"
+    },
+    {
+     "axis": "yeasty_earthy",
+     "score": 4,
+     "evidence": "a yeasty character"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_053502",
+   "name": "Ruinart NV Brut  (Champagne)",
+   "category": "와인",
+   "input_hash": "dd85c96e9370fdaf9dd8559f3a8e5dabfb10f947bebd2a0c603da81732a72e83",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 6,
+     "evidence": "so rich, creamy and refined"
+    },
+    {
+     "axis": "fruity",
+     "score": 2,
+     "evidence": "a trace of peach"
+    },
+    {
+     "axis": "yeasty_earthy",
+     "score": 7,
+     "evidence": "toast, bread dough and yeast"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_128501",
+   "name": "Château de Beaucastel 2005 Red (Châteauneuf-du-Pape)",
+   "category": "와인",
+   "input_hash": "13f4fce11b4a5f22b8643842eefb00c658401e8fa59d05d9736fd078d8de9acf",
+   "flavors": [
+    {
+     "axis": "tannin",
+     "score": 6,
+     "evidence": "drying tannins"
+    },
+    {
+     "axis": "alcohol_burn",
+     "score": 5,
+     "evidence": "some alcoholic warmth"
+    },
+    {
+     "axis": "finish",
+     "score": 7,
+     "evidence": "long and richly textured"
+    },
+    {
+     "axis": "fruity",
+     "score": 4,
+     "evidence": "prune notes"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_027519",
+   "name": "Vega Sicilia 2008 Unico  (Ribera del Duero)",
+   "category": "와인",
+   "input_hash": "fb46fb225470967b1e80d9912e25d203db005f388f40e3d681010504a30c80a5",
+   "flavors": [
+    {
+     "axis": "fruity",
+     "score": 7,
+     "evidence": "chunky jammy stewy berry and prune flavors"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_077500",
+   "name": "Bodega Catena Zapata 2008 Malbec (Mendoza)",
+   "category": "와인",
+   "input_hash": "6b88aab5cb954967e952c9256d83d29c8097808bd2fb8e4a8f5152b9cad6c02d",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 7,
+     "evidence": "ripe, bold and firm"
+    },
+    {
+     "axis": "fruity",
+     "score": 7,
+     "evidence": "ripped black cherry, berry"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 5,
+     "evidence": "coffee and mocha"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_037250",
+   "name": "Concha y Toro 2012 Casillero del Diablo Reserva Cabernet Sauvignon (Central Valley)",
+   "category": "와인",
+   "input_hash": "dde581b2bb64a161c00cfd19e6239c50b74985664ea93dfd8b3ad50ae5dab6ae",
+   "flavors": [
+    {
+     "axis": "acidity",
+     "score": 4,
+     "evidence": "fresh, crisp feel"
+    },
+    {
+     "axis": "finish",
+     "score": 2,
+     "evidence": "short fashion"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "berry and cassis flavors"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 6,
+     "evidence": "herbal, spicy notes"
+    },
+    {
+     "axis": "spicy",
+     "score": 4,
+     "evidence": "tomato and spice"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_099293",
+   "name": "Almaviva 2007 Red (Puente Alto)",
+   "category": "와인",
+   "input_hash": "a0ec2185b01ea593c4dfa956c9092499206bc800f836e72775e1e0540c5673ed",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 7,
+     "evidence": "deep, layered and lush"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "cassis, berry"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 5,
+     "evidence": "olive, herb"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 3,
+     "evidence": "mild barrel-influenced chocolate"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_116055",
+   "name": "Robert Mondavi 2014 Cabernet Sauvignon (Napa Valley)",
+   "category": "와인",
+   "input_hash": "ee1d863f2b4fd4472eac6ac1f337c693d9a48b4e3f91871e3b47959fc3c4c64f",
+   "flavors": [
+    {
+     "axis": "tannin",
+     "score": 6,
+     "evidence": "a firm tannic backbone"
+    },
+    {
+     "axis": "fruity",
+     "score": 4,
+     "evidence": "Savory currant"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 4,
+     "evidence": "herbal components"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 4,
+     "evidence": "leather and oak"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_105034",
+   "name": "Caymus 2009 Cabernet Sauvignon (Napa Valley)",
+   "category": "와인",
+   "input_hash": "f86cb74023da35cd2b4e56fdbfd04898b5ca54bd5447604f4a8b190ea1314d49",
+   "flavors": [
+    {
+     "axis": "tannin",
+     "score": 4,
+     "evidence": "dry structure"
+    },
+    {
+     "axis": "body",
+     "score": 6,
+     "evidence": "opulent Cabernet"
+    },
+    {
+     "axis": "fruity",
+     "score": 8,
+     "evidence": "blackberry, blueberry and cassis flavors"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_065727",
+   "name": "Silver Oak 2008 Cabernet Sauvignon (Napa Valley)",
+   "category": "와인",
+   "input_hash": "e7537c3ca7a5b2c625604a39f670d18e7bc8fb1692e4c46fe83e77066450f77d",
+   "flavors": [
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "berry and currant fruit"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 4,
+     "evidence": "tobacco and herbs"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 5,
+     "evidence": "as well as oak"
+    },
+    {
+     "axis": "yeasty_earthy",
+     "score": 4,
+     "evidence": "an earthiness"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_078184",
+   "name": "Duckhorn 2012 Merlot (Carneros)",
+   "category": "와인",
+   "input_hash": "d464bdef167bb50c6a2dc7194418bd4ceaeb17e1932c456816a247c416bae93c",
+   "flavors": [
+    {
+     "axis": "acidity",
+     "score": 4,
+     "evidence": "crisp red fruit"
+    },
+    {
+     "axis": "finish",
+     "score": 6,
+     "evidence": "long-lasting"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "Juicy in crisp"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 3,
+     "evidence": "cedar"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_011092",
+   "name": "Stag's Leap Wine Cellars 1997 Merlot (Napa Valley)",
+   "category": "와인",
+   "input_hash": "05b9b5624fdeef0e73a86b6a9a788bd71b55697c98964d4ee72841403da58629",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 7,
+     "evidence": "big, bold"
+    },
+    {
+     "axis": "fruity",
+     "score": 8,
+     "evidence": "Masses of blackberry"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 4,
+     "evidence": "violets"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 5,
+     "evidence": "smoke and vanilla from oak aging"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_035118",
+   "name": "Kendall-Jackson 2015 Vintner's Reserve Chardonnay (California)",
+   "category": "와인",
+   "input_hash": "1f89b791ca13eaf1406624745027f515b467b95efb5f10bcc95feff6baba635a",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 5,
+     "evidence": "a medium-bodied frame"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "crisp green apple, lemon-lime"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 4,
+     "evidence": "toasted oak"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_076352",
+   "name": "Jacob's Creek 2010 Reserve Shiraz (Barossa)",
+   "category": "와인",
+   "input_hash": "c7dab50985dc1800fbac1729259c6f80cac6cdd12c01f50b1fcb5a8c66a8f6a9",
+   "flavors": [
+    {
+     "axis": "umami",
+     "score": 4,
+     "evidence": "roasted meat"
+    },
+    {
+     "axis": "body",
+     "score": 7,
+     "evidence": "full bodied and velvety"
+    },
+    {
+     "axis": "finish",
+     "score": 7,
+     "evidence": "a long, mouthwatering finish"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "black cherry"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 4,
+     "evidence": "mint and cedar aromas"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 4,
+     "evidence": "and coffee"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_072420",
+   "name": "Yellow Tail 2010 Malbec (Australia)",
+   "category": "와인",
+   "input_hash": "7c97f4a16207f1f93afbe50c718f92326bf403ec788ef6e9b89022f61c4e1314",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 4,
+     "evidence": "a little on the sweet side"
+    },
+    {
+     "axis": "fruity",
+     "score": 7,
+     "evidence": "robust blueberry flavors"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_036136",
+   "name": "Villa Maria 2012 Seddon Pinot Noir (Marlborough)",
+   "category": "와인",
+   "input_hash": "f007ed4e62475dc9f809960105c84cc8ad0faa4cb52a59a166d4a1429302c471",
+   "flavors": [
+    {
+     "axis": "tannin",
+     "score": 2,
+     "evidence": "avoids any overt greenness or astringency"
+    },
+    {
+     "axis": "body",
+     "score": 3,
+     "evidence": "slightly lighter"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 4,
+     "evidence": "more herbal rendering"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_088077",
+   "name": "Dr. Loosen 2014 Dr. L Dry Riesling (Mosel)",
+   "category": "와인",
+   "input_hash": "64aa6705ba7e2b37cdeda6fc5b328c306b0b1b8dc9f3365059646ead31f51ff9",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 1,
+     "evidence": "spry, dry Riesling"
+    },
+    {
+     "axis": "acidity",
+     "score": 8,
+     "evidence": "laser-focused acidity"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "grapefruit and pineapple"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_016172",
+   "name": "Trimbach 2015 Riesling (Alsace)",
+   "category": "와인",
+   "input_hash": "54700f806e221c2f7f96623c0c82d323c842de5012f11aa38ae9ea9de15c2685",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 1,
+     "evidence": "The dry palate"
+    },
+    {
+     "axis": "acidity",
+     "score": 7,
+     "evidence": "rapier-like freshness"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "intense notes of ripe lemon zest"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_064192",
+   "name": "Hugel 2008 Riesling (Alsace)",
+   "category": "와인",
+   "input_hash": "20bbcee0f0e097463a9f12dc7d935c46a91a77760c8bdbde174beaa724ac87a6",
+   "flavors": [
+    {
+     "axis": "acidity",
+     "score": 7,
+     "evidence": "Crisp, juicy and very refreshing"
+    },
+    {
+     "axis": "body",
+     "score": 5,
+     "evidence": "Medium-bodied"
+    },
+    {
+     "axis": "finish",
+     "score": 7,
+     "evidence": "long mouthwatering finish"
+    },
+    {
+     "axis": "fruity",
+     "score": 7,
+     "evidence": "lively ruby grapefruit, tangerine, lime and peach"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_122565",
+   "name": "Taylor Fladgate 2009 Vintage  (Port)",
+   "category": "와인",
+   "input_hash": "7e8c0e4aa42e33e1547152651f7a89c69c80aeee1bef5a45470eae88553b6792",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 9,
+     "evidence": "hugely structured"
+    },
+    {
+     "axis": "fruity",
+     "score": 8,
+     "evidence": "bursting out with blackberry jam"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 3,
+     "evidence": "perfumed tradition"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_114984",
+   "name": "W. & J. Graham's 2011 Vintage  (Port)",
+   "category": "와인",
+   "input_hash": "e3230b30f60ffb0563ec452641f57defcc587abb467fc757544fba4ee90a9cfd",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 8,
+     "evidence": "Deliciously sweet and perfumed"
+    },
+    {
+     "axis": "acidity",
+     "score": 4,
+     "evidence": "and the acidity"
+    },
+    {
+     "axis": "tannin",
+     "score": 6,
+     "evidence": "In the background are the tannins"
+    },
+    {
+     "axis": "fruity",
+     "score": 7,
+     "evidence": "powerful plum fruit flavors"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_015877",
+   "name": "Château d'Esclans 2015 Whispering Angel Rosé (Côtes de Provence)",
+   "category": "와인",
+   "input_hash": "9b1f9ef8e74e00e447bad4eced9d8bb06eee722eb6671a705fc690f86ee73350",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 1,
+     "evidence": "The wine is dry"
+    },
+    {
+     "axis": "acidity",
+     "score": 6,
+     "evidence": "tangy acidity"
+    },
+    {
+     "axis": "fruity",
+     "score": 7,
+     "evidence": "Juicy red currant"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_095138",
+   "name": "Oyster Bay 2015 Sauvignon Blanc (Marlborough)",
+   "category": "와인",
+   "input_hash": "17beb74a078006c6ab9360c119a1d7b767bb0490592f74083c81406557497909",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 5,
+     "evidence": "medium-bodied"
+    },
+    {
+     "axis": "finish",
+     "score": 7,
+     "evidence": "long, mouthwatering finish"
+    },
+    {
+     "axis": "fruity",
+     "score": 3,
+     "evidence": "citrus aromas"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_096061",
+   "name": "Meiomi 2015 Pinot Noir",
+   "category": "와인",
+   "input_hash": "bdaac1a7e90e26a82a3fdb2ef0a26784454d67d5f3a64f69e052b7e02182f96e",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 4,
+     "evidence": "slightly sweet"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "candied red fruit"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 2,
+     "evidence": "Earl Grey tea"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 3,
+     "evidence": "vanilla and rum aromas"
+    },
+    {
+     "axis": "spicy",
+     "score": 4,
+     "evidence": "clove"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_107715",
+   "name": "Santa Margherita 2006 Pinot Grigio (Valdadige)",
+   "category": "와인",
+   "input_hash": "12bcccff9fb8febb680db3fb4d24a16855ecd6b17f1dc71714a4be16c4fe761d",
+   "flavors": [
+    {
+     "axis": "fruity",
+     "score": 4,
+     "evidence": "citrus, passion fruit"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_095473",
+   "name": "La Crema 2014 Pinot Noir (Monterey)",
+   "category": "와인",
+   "input_hash": "ad96608ccd05ee5b791f053a7b2eb85008ebed78f52a9256620c812111afb270",
+   "flavors": [
+    {
+     "axis": "acidity",
+     "score": 5,
+     "evidence": "ripe and tart"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "Tart red cherries"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 2,
+     "evidence": "a dollop of vanilla"
+    },
+    {
+     "axis": "spicy",
+     "score": 4,
+     "evidence": "nutmeg, pepper"
+    },
+    {
+     "axis": "yeasty_earthy",
+     "score": 3,
+     "evidence": "turned earth"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_084669",
+   "name": "Jordan 2006 Chardonnay (Russian River Valley)",
+   "category": "와인",
+   "input_hash": "c2c94f020eb60b97527775a8729c542f4459fde7ea68b51548d8645e5da3614d",
+   "flavors": [
+    {
+     "axis": "acidity",
+     "score": 6,
+     "evidence": "brisk, appley acidity"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "green apples and nectarines"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 4,
+     "evidence": "half new oak"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_085679",
+   "name": "Louis Jadot 2014  Pommard",
+   "category": "와인",
+   "input_hash": "da5fdec31807fc77447c4ee6bb349ddd90db4391c2ef13b48d3a3b861eefb232",
+   "flavors": [
+    {
+     "axis": "acidity",
+     "score": 3,
+     "evidence": "crisp edge"
+    },
+    {
+     "axis": "tannin",
+     "score": 6,
+     "evidence": "a core of drying tannins"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "the bright fruitiness"
+    }
+   ]
+  },
+  {
+   "product_id": "wine_076698",
+   "name": "19 Crimes 2013 Red (South Eastern Australia)",
+   "category": "와인",
+   "input_hash": "ddbaacae0bb12771b31b1c548ae12861d8bd56cdfb11cf0d66e82115c469c8d5",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 4,
+     "evidence": "round, soft mouthfeel"
+    },
+    {
+     "axis": "fruity",
+     "score": 4,
+     "evidence": "Black cherry fruit"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_2618",
+   "name": "Guinness Extra Stout (Original)",
+   "category": "맥주",
+   "input_hash": "2ea226f99cd1c6506d3713b1b5762113056b3fb10ac675c74cb3849f34cc7224",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 4,
+     "evidence": "bitter and sweet"
+    },
+    {
+     "axis": "body",
+     "score": 7,
+     "evidence": "full bodied liquid"
+    },
+    {
+     "axis": "fruity",
+     "score": 2,
+     "evidence": "subtle fermentation fruitiness"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 6,
+     "evidence": "A roast character"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_1185",
+   "name": "Heineken Lager Beer",
+   "category": "맥주",
+   "input_hash": "96918193be507616ac9b0f354bd85c8e15306014bedb07ef15544e19344a86c2",
+   "flavors": [
+    {
+     "axis": "fruity",
+     "score": 3,
+     "evidence": "produces a fruity flavor"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_1017",
+   "name": "Budweiser",
+   "category": "맥주",
+   "input_hash": "6da2c64b11c4c6b310d458a977345cd4442080665da327984e0c6b3599d5b378",
+   "flavors": []
+  },
+  {
+   "product_id": "beer_1019",
+   "name": "Corona Extra",
+   "category": "맥주",
+   "input_hash": "06e8d2844ab2acbf9f20a586dfe1e7abf9ed4de5b7b9594bf9163f5be61754ae",
+   "flavors": []
+  },
+  {
+   "product_id": "beer_1308",
+   "name": "Asahi Super Dry",
+   "category": "맥주",
+   "input_hash": "e3bc43cdbb9fe2452068b2e63a0d223f7e1cbb51ceb65e9fdbac88da2616609f",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 1,
+     "evidence": "highly attenuated"
+    },
+    {
+     "axis": "body",
+     "score": 3,
+     "evidence": "less maltiness"
+    },
+    {
+     "axis": "carbonation",
+     "score": 8,
+     "evidence": "highly carbonated pilsner"
+    },
+    {
+     "axis": "alcohol_burn",
+     "score": 3,
+     "evidence": "relatively high alcohol content"
+    },
+    {
+     "axis": "finish",
+     "score": 2,
+     "evidence": "a light aftertaste"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_1098",
+   "name": "Kirin Ichiban",
+   "category": "맥주",
+   "input_hash": "e1d1325aff9be71223bd28eee068a2299538e9395abdbaf849bad554bc25296d",
+   "flavors": []
+  },
+  {
+   "product_id": "beer_06675",
+   "name": "Pilsner Urquell",
+   "category": "맥주",
+   "input_hash": "a8e963c521b6573b5eb1cc002b32ea83b6403f08c394b96f2aead70b2afdf81a",
+   "flavors": []
+  },
+  {
+   "product_id": "beer_3101",
+   "name": "Hoegaarden Original White Ale",
+   "category": "맥주",
+   "input_hash": "3cd05fd22ee59e3bc9d1cf6ac0dea2474daf1a66ff962bbb2f31c4f2054b047f",
+   "flavors": [
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "refreshing citrus"
+    },
+    {
+     "axis": "spicy",
+     "score": 4,
+     "evidence": "earthy coriander"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_0450",
+   "name": "Leffe Brune / Brown",
+   "category": "맥주",
+   "input_hash": "59de5f36ae0974080acc8bc27972b72dc44ab863b72cbae9c453ad1f00bc6997",
+   "flavors": [
+    {
+     "axis": "nutty_roast",
+     "score": 3,
+     "evidence": "roasted notes from dark malts"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 3,
+     "evidence": "subtle caramel"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_2817",
+   "name": "Duvel",
+   "category": "맥주",
+   "input_hash": "c8b4357c326b890acd4335d1dcb4d37c14f521f655e92f160188b67ee88c8ad1",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 5,
+     "evidence": "a wonderful roundness in the mouth"
+    },
+    {
+     "axis": "carbonation",
+     "score": 8,
+     "evidence": "high CO2 content"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "tends towards grapefruit"
+    },
+    {
+     "axis": "spicy",
+     "score": 2,
+     "evidence": "a hint of spiciness"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_07786",
+   "name": "Chimay Première (Red)",
+   "category": "맥주",
+   "input_hash": "b04be4c72233411b28ed51f31ac40e56405988358671ebc080aa9ccb6aaf4fdb",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 5,
+     "evidence": "brown sugar"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "apricots"
+    },
+    {
+     "axis": "spicy",
+     "score": 4,
+     "evidence": "nutmeg"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_18363",
+   "name": "Chimay Grande Réserve (Blue)",
+   "category": "맥주",
+   "input_hash": "59f4516dbcf1a21b71b58eff76e0e0beb7a869234e9e1a63eea8893c61d57f42",
+   "flavors": [
+    {
+     "axis": "alcohol_burn",
+     "score": 5,
+     "evidence": "warming finish"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 4,
+     "evidence": "and caramel"
+    },
+    {
+     "axis": "spicy",
+     "score": 6,
+     "evidence": "mulling spices"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_0588",
+   "name": "Westmalle Trappist Dubbel",
+   "category": "맥주",
+   "input_hash": "01bc64fa907f5b1ae55e67c4ed21827ec6368676ee8a3685d0d20685230a6d4f",
+   "flavors": [
+    {
+     "axis": "finish",
+     "score": 7,
+     "evidence": "The long, dry finish"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "fruity esters reminiscent of ripe banana"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 3,
+     "evidence": "touches of caramel"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_1822",
+   "name": "Orval Trappist Ale",
+   "category": "맥주",
+   "input_hash": "8961b45e33ad853cb280521334ca87acbd500e64674c5ec657befe0f6807f1d6",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 7,
+     "evidence": "full-bodied yet complex"
+    },
+    {
+     "axis": "fruity",
+     "score": 3,
+     "evidence": "adds a fruity note"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_08175",
+   "name": "Weihenstephaner Hefeweissbier",
+   "category": "맥주",
+   "input_hash": "606e532fc932e09cd5d5f03f2f8cbeb08cf9e7e1355889631b8fd0f6c11cf64c",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 7,
+     "evidence": "It is full bodied"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "refreshing banana flavour"
+    },
+    {
+     "axis": "spicy",
+     "score": 5,
+     "evidence": "smells of cloves"
+    },
+    {
+     "axis": "yeasty_earthy",
+     "score": 6,
+     "evidence": "smooth yeast taste"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_06448",
+   "name": "Paulaner Original Münchner",
+   "category": "맥주",
+   "input_hash": "ec594e77a48ffc8897fbeb7a2a1061f0f9e8dacc8ff9c136604637f0a5b63c61",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 2,
+     "evidence": "a hint of sweetness"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_2982",
+   "name": "Erdinger Weissbier Dunkel",
+   "category": "맥주",
+   "input_hash": "751af827476fa82aeb956d6134febfc2e375774780223d8f0d39cf214408c521",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 7,
+     "evidence": "full-bodied flavor"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 5,
+     "evidence": "delicate roasting aromas"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 3,
+     "evidence": "hints of caramel"
+    },
+    {
+     "axis": "yeasty_earthy",
+     "score": 4,
+     "evidence": "fresh bread"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_08261",
+   "name": "Tsingtao Pure Draft",
+   "category": "맥주",
+   "input_hash": "e71a1a4cf37dae4d0fbc501c053e439aad179b21633afbf3617c032d9e8d9295",
+   "flavors": []
+  },
+  {
+   "product_id": "beer_05965",
+   "name": "Sierra Nevada Pale Ale",
+   "category": "맥주",
+   "input_hash": "22af59fb4bf595fcf62bbadb05e5cb9a20e271e9d55dfe8a9d0a95ec1a3ae940",
+   "flavors": [
+    {
+     "axis": "floral_herbal",
+     "score": 5,
+     "evidence": "fragrant bouquet"
+    },
+    {
+     "axis": "spicy",
+     "score": 5,
+     "evidence": "spicy flavor"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_1547",
+   "name": "Samuel Adams Boston LagerBoston Beer Company (Samuel Adams)",
+   "category": "맥주",
+   "input_hash": "6950b55d1be7dd156a2de05d8e06ef6661ef674c000a555f45ccdea157dcdbd1",
+   "flavors": []
+  },
+  {
+   "product_id": "beer_05182",
+   "name": "Brooklyn Lager",
+   "category": "맥주",
+   "input_hash": "d8a95fc1e5ea6f5003c205a425bebae2476a87d6f906047cfbe9fdd20a16555c",
+   "flavors": [
+    {
+     "axis": "floral_herbal",
+     "score": 5,
+     "evidence": "floral hop aroma"
+    },
+    {
+     "axis": "woody_vanilla",
+     "score": 3,
+     "evidence": "Caramel malts show in the finish"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_07535",
+   "name": "Lagunitas IPA",
+   "category": "맥주",
+   "input_hash": "1edd580c0b3429f0073728543e02a09282777c9c3c4ce91b6d2d04c818736245",
+   "flavors": []
+  },
+  {
+   "product_id": "beer_06076",
+   "name": "Punk IPA",
+   "category": "맥주",
+   "input_hash": "d0850d371baab68da7181b9abcd497a0d25027e845b53d5336ff6246fc3fc641",
+   "flavors": [
+    {
+     "axis": "fruity",
+     "score": 9,
+     "evidence": "an explosion of tropical fruit"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_10057",
+   "name": "Two Hearted Ale",
+   "category": "맥주",
+   "input_hash": "98a71a94f9303b18f5398a57ee7ac1df62066a234225c5166cc54f5be1494bf9",
+   "flavors": [
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "to grapefruit"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 6,
+     "evidence": "ranging from pine"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_0802",
+   "name": "60 Minute IPA",
+   "category": "맥주",
+   "input_hash": "d97eed6ed343b932227038fd569aea90f3e7fc9c50a10fa3a47d1dd15ed1f656",
+   "flavors": [
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "a lot of citrusy hop character"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_2818",
+   "name": "Delirium Tremens",
+   "category": "맥주",
+   "input_hash": "2f24221c12b7a3b5d16e7efc6cf6105207f211cda11673b5c33f99b2d4ccacc9",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 5,
+     "evidence": "characterized by its roundness"
+    },
+    {
+     "axis": "carbonation",
+     "score": 5,
+     "evidence": "fine and regular effervesce"
+    },
+    {
+     "axis": "alcohol_burn",
+     "score": 8,
+     "evidence": "the sound shot of alcohol is igniting the mouth"
+    },
+    {
+     "axis": "finish",
+     "score": 7,
+     "evidence": "strong, long-lasting and dry bitter"
+    },
+    {
+     "axis": "spicy",
+     "score": 3,
+     "evidence": "nice touch of alcohol, spicy"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_13305",
+   "name": "La Chouffe",
+   "category": "맥주",
+   "input_hash": "435d1daec0a2ab9a6da07aa1fb1d449a7e26d376e21088341abd9e851402616f",
+   "flavors": [
+    {
+     "axis": "fruity",
+     "score": 4,
+     "evidence": "fruity tones"
+    },
+    {
+     "axis": "spicy",
+     "score": 4,
+     "evidence": "fresh coriander"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_1190",
+   "name": "Kronenbourg 1664",
+   "category": "맥주",
+   "input_hash": "09135034fea118c16179314a1edaf4a87020dc755841d58c91cd7e1deecbdc3c",
+   "flavors": []
+  },
+  {
+   "product_id": "beer_0138",
+   "name": "Fuller's London Pride",
+   "category": "맥주",
+   "input_hash": "a175b4da982522ff8a046d9b740bddcc2a4c85645154ed341cf64de8e092c47d",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 4,
+     "evidence": "sweet raisin"
+    },
+    {
+     "axis": "body",
+     "score": 5,
+     "evidence": "Rich, smooth and elegant"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "raisin, biscuit and dried-fruit notes"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 4,
+     "evidence": "piney herbs"
+    },
+    {
+     "axis": "yeasty_earthy",
+     "score": 3,
+     "evidence": "biscuit"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_2265",
+   "name": "Kilkenny Irish Cream Ale",
+   "category": "맥주",
+   "input_hash": "683fb04b0c294ae41cbc1c9272e3a83952c28a0a1a86927b7b82a0d4d5abc0b0",
+   "flavors": []
+  },
+  {
+   "product_id": "beer_07217",
+   "name": "Lindemans Pêche",
+   "category": "맥주",
+   "input_hash": "7f59879de1a9f6ce64a0fb53af5494072f99828f393d231ac810e695834b339c",
+   "flavors": [
+    {
+     "axis": "fruity",
+     "score": 8,
+     "evidence": "enriched with peach juice"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_0290",
+   "name": "Schneider Aventinus Eisbock",
+   "category": "맥주",
+   "input_hash": "0ba30845b2221a491241cb918370cf92fbc6e5db5a2bcba4322a1848daeb7bc2",
+   "flavors": []
+  },
+  {
+   "product_id": "beer_04807",
+   "name": "Ayinger Jahrhundert Bier",
+   "category": "맥주",
+   "input_hash": "f9b008f934fb6b5ffa628493c19afda9a1a886c9888fa4691c0426c7c375e0fa",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 3,
+     "evidence": "honey-ish aroma"
+    },
+    {
+     "axis": "body",
+     "score": 6,
+     "evidence": "full-bodied in initial taste"
+    },
+    {
+     "axis": "carbonation",
+     "score": 3,
+     "evidence": "a refined sparkle"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 3,
+     "evidence": "slightly flowery yeast"
+    },
+    {
+     "axis": "spicy",
+     "score": 3,
+     "evidence": "tastes a little spicy"
+    },
+    {
+     "axis": "yeasty_earthy",
+     "score": 4,
+     "evidence": "precious earthy quality"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_0926",
+   "name": "Pliny The Elder",
+   "category": "맥주",
+   "input_hash": "c4c0c0c55dee4fd2be6f64f4c40d5400edde07cccd388273463f76f5ee6a3b87",
+   "flavors": [
+    {
+     "axis": "fruity",
+     "score": 4,
+     "evidence": "citrus, and pine"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 5,
+     "evidence": "floral, citrus, and pine"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_0960",
+   "name": "Heady Topper",
+   "category": "맥주",
+   "input_hash": "a93e2211948b25241c57a2f2e6cc261f15ef6dce2f6dbe79882da004ab188833",
+   "flavors": []
+  },
+  {
+   "product_id": "beer_2209",
+   "name": "Fat Tire Amber Ale",
+   "category": "맥주",
+   "input_hash": "e81f6bad7831e48c31b40d3f82f7e8469c9b289e3675b5f12c6a663cd6e4416d",
+   "flavors": []
+  },
+  {
+   "product_id": "beer_2178",
+   "name": "Trappist Westvleteren 12 (XII)Brouwerij Westvleteren (Sint-Sixtusabdij van Westvleteren)",
+   "category": "맥주",
+   "input_hash": "ecf8d85086071c4003c9f6e8a2f7878bc72713a57280d5f68f73a90fc56d1202",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 8,
+     "evidence": "The heaviest of the Westvleteren beers"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_0516",
+   "name": "Anchor Steam Beer",
+   "category": "맥주",
+   "input_hash": "beec1173271998e25f7a7427e98cb4f70bc6e1545b3b59b4ca05ee216a873c74",
+   "flavors": [
+    {
+     "axis": "carbonation",
+     "score": 3,
+     "evidence": "gentle carbonation"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_0218",
+   "name": "Affligem Blond",
+   "category": "맥주",
+   "input_hash": "c92ec53a0776ae35d456ca68e4526148bca3e7db6e7301c614e536537477a2dd",
+   "flavors": [
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "citrus and tropical fruit notes"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_0221",
+   "name": "Grimbergen Blonde",
+   "category": "맥주",
+   "input_hash": "b772afde102812261a86389a5d96aaf97bdbd8bd925d1e4c21ebeb38c305b0f1",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 4,
+     "evidence": "balanced sweet-bitter"
+    },
+    {
+     "axis": "fruity",
+     "score": 3,
+     "evidence": "light fruity"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_1941",
+   "name": "Krombacher Pils",
+   "category": "맥주",
+   "input_hash": "297cb207c1f86acbd9f4c12d74ef5fcfb95417ddcfab438c475c85a9fdba0135",
+   "flavors": []
+  },
+  {
+   "product_id": "beer_1020",
+   "name": "Miller High Life",
+   "category": "맥주",
+   "input_hash": "ff843c0f2ddf9dbc7d46d33f9002902a899ae79cee1e1bda3a873e1a36558f43",
+   "flavors": []
+  },
+  {
+   "product_id": "beer_10752",
+   "name": "Coors Banquet",
+   "category": "맥주",
+   "input_hash": "433a3b8005b84420d39c6e82c912a37356d66ab75de88c106a5c445bacacc549",
+   "flavors": []
+  },
+  {
+   "product_id": "beer_2619",
+   "name": "Murphy's Irish Stout",
+   "category": "맥주",
+   "input_hash": "39d7bd6351640bf820e6ca5220370949ba51c95208265384be46a75448bc5b12",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 5,
+     "evidence": "medium-bodied"
+    },
+    {
+     "axis": "nutty_roast",
+     "score": 5,
+     "evidence": "toffee & coffee undertones"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_2692",
+   "name": "Old Rasputin",
+   "category": "맥주",
+   "input_hash": "a5961126f628f01e01c1ec100656b721d0c4355dda9d3249e8859273c451c558",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 8,
+     "evidence": "a rich, intense brew"
+    },
+    {
+     "axis": "alcohol_burn",
+     "score": 5,
+     "evidence": "a warming finish"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_45761",
+   "name": "Hazy Little Thing IPA",
+   "category": "맥주",
+   "input_hash": "dba8ad874e6b1920fc7c03a010e165def50f1064194d5302623335d830298a72",
+   "flavors": [
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "fruit-forward hop flavors"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_2780",
+   "name": "Gulden Draak",
+   "category": "맥주",
+   "input_hash": "7cbff8d8bbd82cdc5b6d73f7f4038b974ce9fb5a490e4486dc07ec323f985f37",
+   "flavors": []
+  },
+  {
+   "product_id": "beer_2192",
+   "name": "Kasteel Rouge",
+   "category": "맥주",
+   "input_hash": "736fbea4fb3ec3b5a426b78ddff45001bfe2897299be66c0828ff44730c3ae4c",
+   "flavors": [
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "cherry liquor"
+    }
+   ]
+  },
+  {
+   "product_id": "beer_21018",
+   "name": "Augustiner Bräu Märzen Bier",
+   "category": "맥주",
+   "input_hash": "e0475baee1d4aab98e39f61fdf7da21eea03e4cdd4800b6f722a225b03462bae",
+   "flavors": []
+  },
+  {
+   "product_id": "beer_05179",
+   "name": "Ayinger Ur-Weisse",
+   "category": "맥주",
+   "input_hash": "21d67d981c90b2d6ace17d3c59f21cd80f28b754ac98e7ad1869df53494af957",
+   "flavors": [
+    {
+     "axis": "body",
+     "score": 6,
+     "evidence": "a fullness of taste"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0474",
+   "name": "獺祭",
+   "category": "사케",
+   "input_hash": "b3a7d8109729930984d3d5e8776fd9942028acd74f81a6a7ba9137a22f8f91d9",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 6,
+     "evidence": "甘味"
+    },
+    {
+     "axis": "umami",
+     "score": 5,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "carbonation",
+     "score": 5,
+     "evidence": "ガス"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "フルーティ"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 4,
+     "evidence": "華やか"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0232",
+   "name": "久保田",
+   "category": "사케",
+   "input_hash": "900ee31f8d69e0027f7910113521a028b77938ec169000ed0c6d7c211dcd24df",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 2,
+     "evidence": "辛口"
+    },
+    {
+     "axis": "acidity",
+     "score": 4,
+     "evidence": "酸味"
+    },
+    {
+     "axis": "umami",
+     "score": 5,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "finish",
+     "score": 3,
+     "evidence": "キレ"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "フルーティ"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 4,
+     "evidence": "華やか"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0209",
+   "name": "八海山",
+   "category": "사케",
+   "input_hash": "2c41c33b7cf987acc322c8af8c8f967ef104ec3e6ffd8d81fca500afc76bd8f8",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 2,
+     "evidence": "辛口"
+    },
+    {
+     "axis": "umami",
+     "score": 6,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "body",
+     "score": 5,
+     "evidence": "しっかり"
+    },
+    {
+     "axis": "finish",
+     "score": 3,
+     "evidence": "キレ"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0081",
+   "name": "十四代",
+   "category": "사케",
+   "input_hash": "b789d6bb9825a0165ce504a3db3a8db83fd811635ac662c2e274994bd67d8a03",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 6,
+     "evidence": "甘味"
+    },
+    {
+     "axis": "acidity",
+     "score": 4,
+     "evidence": "酸味"
+    },
+    {
+     "axis": "umami",
+     "score": 5,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "carbonation",
+     "score": 4,
+     "evidence": "ガス"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "フルーティ"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 4,
+     "evidence": "華やか"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0287",
+   "name": "黒龍",
+   "category": "사케",
+   "input_hash": "06991e61499f3d73e593d27582d727f2cd48eb728280b8f5796d75d4c0d79423",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 3,
+     "evidence": "辛口"
+    },
+    {
+     "axis": "umami",
+     "score": 6,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "finish",
+     "score": 3,
+     "evidence": "キレ"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "フルーティ"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0703",
+   "name": "菊正宗",
+   "category": "사케",
+   "input_hash": "82a7818c7ac9bf3d786cb9bd1f47b732880b5f4d19ca4e3e06c1d0c0edd0cd15",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 2,
+     "evidence": "辛口"
+    },
+    {
+     "axis": "umami",
+     "score": 5,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "body",
+     "score": 4,
+     "evidence": "しっかり"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "フルーティ"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0586",
+   "name": "月桂冠",
+   "category": "사케",
+   "input_hash": "fef23508dbb68fe0fe201ee5833c0f2114164f5dcab93add1fcbbbb9625b9411",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 6,
+     "evidence": "甘味"
+    },
+    {
+     "axis": "acidity",
+     "score": 4,
+     "evidence": "酸味"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "フルーティ"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0413",
+   "name": "白鶴",
+   "category": "사케",
+   "input_hash": "b87bdb4e3b37186dba7283f0888dd0b3cd2710319dd623d0df1d906f830998c6",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 6,
+     "evidence": "甘味"
+    },
+    {
+     "axis": "acidity",
+     "score": 4,
+     "evidence": "酸味"
+    },
+    {
+     "axis": "umami",
+     "score": 5,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "フルーティ"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0999",
+   "name": "大関",
+   "category": "사케",
+   "input_hash": "d44427627bef977fdfcb795c5ac789433aac528282158376947635ab9885e9d8",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 5,
+     "evidence": "甘味"
+    },
+    {
+     "axis": "umami",
+     "score": 5,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "body",
+     "score": 7,
+     "evidence": "중후함"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 3,
+     "evidence": "華やか"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0386",
+   "name": "松竹梅",
+   "category": "사케",
+   "input_hash": "a5d64cd6933438165293fa2a238f05bc87b022cca47b18b7de29c15805045976",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 6,
+     "evidence": "甘味"
+    },
+    {
+     "axis": "umami",
+     "score": 4,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "フルーティ"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 4,
+     "evidence": "華やか"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0074",
+   "name": "出羽桜",
+   "category": "사케",
+   "input_hash": "90b9891a55f2f526b2d2d411e23516945fafff67c934b321034453217bb7774c",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 6,
+     "evidence": "甘味"
+    },
+    {
+     "axis": "acidity",
+     "score": 4,
+     "evidence": "酸味"
+    },
+    {
+     "axis": "umami",
+     "score": 6,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "finish",
+     "score": 4,
+     "evidence": "余韻"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "フルーティ"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 5,
+     "evidence": "桜,"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0015",
+   "name": "南部美人",
+   "category": "사케",
+   "input_hash": "708b073df7a3c9d3f09767367af39ef33fa0d5fe4c9d655ea83571a1cbd71c9d",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 6,
+     "evidence": "甘味"
+    },
+    {
+     "axis": "acidity",
+     "score": 5,
+     "evidence": "酸味"
+    },
+    {
+     "axis": "umami",
+     "score": 6,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "フルーティ"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 3,
+     "evidence": "華やか"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0257",
+   "name": "天狗舞",
+   "category": "사케",
+   "input_hash": "08a510e2288699a0c034df3d6114eb0e1a1a32d87dc7c799c01e06bf44aeada3",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 3,
+     "evidence": "辛口"
+    },
+    {
+     "axis": "acidity",
+     "score": 6,
+     "evidence": "酸味"
+    },
+    {
+     "axis": "umami",
+     "score": 6,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "body",
+     "score": 7,
+     "evidence": "중후함"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0039",
+   "name": "浦霞",
+   "category": "사케",
+   "input_hash": "4f506e3b2f6b256210bc2b40fa8847c8e640dd9ebcfff696652f988ab19525a5",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 2,
+     "evidence": "辛口"
+    },
+    {
+     "axis": "acidity",
+     "score": 5,
+     "evidence": "酸味"
+    },
+    {
+     "axis": "umami",
+     "score": 6,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "body",
+     "score": 4,
+     "evidence": "しっかり"
+    },
+    {
+     "axis": "fruity",
+     "score": 4,
+     "evidence": "フルーティ"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0345",
+   "name": "醸し人九平次",
+   "category": "사케",
+   "input_hash": "85be9a6a99a2ed4bced3d556f030c5f211c04c45ac90fd46feeff83132af908f",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 4,
+     "evidence": "甘味"
+    },
+    {
+     "axis": "acidity",
+     "score": 6,
+     "evidence": "酸味"
+    },
+    {
+     "axis": "umami",
+     "score": 5,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "carbonation",
+     "score": 6,
+     "evidence": "ガス"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "フルーティ"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0364",
+   "name": "而今",
+   "category": "사케",
+   "input_hash": "d93fc7a6778c179ba2069761dfae2b2d2c42cdbfa1ddd78ff5656cb265806dd6",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 5,
+     "evidence": "甘味"
+    },
+    {
+     "axis": "acidity",
+     "score": 5,
+     "evidence": "酸味"
+    },
+    {
+     "axis": "umami",
+     "score": 6,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "carbonation",
+     "score": 6,
+     "evidence": "ガス"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "フルーティ"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 3,
+     "evidence": "華やか"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0061",
+   "name": "新政",
+   "category": "사케",
+   "input_hash": "5edec01877aefdfce09936e1ba59119752e91124839bc6dcebf05cd7877f07cb",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 6,
+     "evidence": "甘味"
+    },
+    {
+     "axis": "acidity",
+     "score": 6,
+     "evidence": "酸味"
+    },
+    {
+     "axis": "umami",
+     "score": 4,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "carbonation",
+     "score": 6,
+     "evidence": "ガス"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "フルーティ"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0527",
+   "name": "鍋島",
+   "category": "사케",
+   "input_hash": "a6f2035ffb964740f104ea790fa67f31e45121a367ae990176d4991dc08d6c55",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 5,
+     "evidence": "甘味"
+    },
+    {
+     "axis": "acidity",
+     "score": 5,
+     "evidence": "酸味"
+    },
+    {
+     "axis": "umami",
+     "score": 6,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "carbonation",
+     "score": 6,
+     "evidence": "ガス"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "フルーティ"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 3,
+     "evidence": "華やか"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0108",
+   "name": "飛露喜",
+   "category": "사케",
+   "input_hash": "10207923bc8d54cbf96550adc2203de59874b7b81e7557d9e20503301543cc91",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 5,
+     "evidence": "甘味"
+    },
+    {
+     "axis": "acidity",
+     "score": 4,
+     "evidence": "酸味"
+    },
+    {
+     "axis": "umami",
+     "score": 6,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "フルーティ"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0334",
+   "name": "磯自慢",
+   "category": "사케",
+   "input_hash": "fed80ab6b0976bc0b40b6eded41098fc7c9d1ef39938bf3e49cf7cc28475cb1c",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 3,
+     "evidence": "辛口"
+    },
+    {
+     "axis": "umami",
+     "score": 6,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "finish",
+     "score": 3,
+     "evidence": "キレ"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "フルーティ"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0459",
+   "name": "賀茂鶴",
+   "category": "사케",
+   "input_hash": "ddfe4b3634cdbd3bb3683319124f54e6f770e7d984e3b00ab32e7fcd230f53be",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 2,
+     "evidence": "辛口"
+    },
+    {
+     "axis": "umami",
+     "score": 6,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "body",
+     "score": 5,
+     "evidence": "しっかり"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "フルーティ"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 6,
+     "evidence": "桜,"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0210",
+   "name": "越乃寒梅",
+   "category": "사케",
+   "input_hash": "364e524541b9ea0a7475bbb3df36f293f6a225a1e7410c9d085f3b86df0296cc",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 2,
+     "evidence": "辛口"
+    },
+    {
+     "axis": "umami",
+     "score": 6,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "body",
+     "score": 4,
+     "evidence": "しっかり"
+    },
+    {
+     "axis": "finish",
+     "score": 3,
+     "evidence": "キレ"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0223",
+   "name": "〆張鶴",
+   "category": "사케",
+   "input_hash": "bd59ec0cc28c7e2e6131a1dbcb6bdd6c584e018be82dbf0a87bef7e2c7129845",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 2,
+     "evidence": "辛口"
+    },
+    {
+     "axis": "umami",
+     "score": 6,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "finish",
+     "score": 3,
+     "evidence": "キレ"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "フルーティ"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 5,
+     "evidence": "花,"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0303",
+   "name": "真澄",
+   "category": "사케",
+   "input_hash": "70d7b25f6a490ca028ebb8be5cbd76ad4980d2a2547a42d1e7c33bbeb034007d",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 2,
+     "evidence": "辛口"
+    },
+    {
+     "axis": "acidity",
+     "score": 6,
+     "evidence": "酸味"
+    },
+    {
+     "axis": "umami",
+     "score": 6,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "body",
+     "score": 3,
+     "evidence": "軽快"
+    },
+    {
+     "axis": "carbonation",
+     "score": 5,
+     "evidence": "ガス"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "フルーティ"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0499",
+   "name": "酔鯨",
+   "category": "사케",
+   "input_hash": "f20f802163de6c5b5aa881785a6d7b6f837cffcc0bb1f1f5340724872b842aaa",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 2,
+     "evidence": "辛口"
+    },
+    {
+     "axis": "acidity",
+     "score": 5,
+     "evidence": "酸味"
+    },
+    {
+     "axis": "umami",
+     "score": 6,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "body",
+     "score": 5,
+     "evidence": "しっかり"
+    },
+    {
+     "axis": "finish",
+     "score": 3,
+     "evidence": "キレ"
+    },
+    {
+     "axis": "fruity",
+     "score": 4,
+     "evidence": "フルーティ"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0500",
+   "name": "司牡丹",
+   "category": "사케",
+   "input_hash": "1ad20540e18cb4cf19715dee7ffede47c6dcf13b94e8f23837a82aa77a05d31f",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 2,
+     "evidence": "辛口"
+    },
+    {
+     "axis": "acidity",
+     "score": 5,
+     "evidence": "酸味"
+    },
+    {
+     "axis": "umami",
+     "score": 6,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "body",
+     "score": 4,
+     "evidence": "しっかり"
+    },
+    {
+     "axis": "finish",
+     "score": 3,
+     "evidence": "キレ"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "フルーティ"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0176",
+   "name": "澤乃井",
+   "category": "사케",
+   "input_hash": "0e4cbd26f889ec7f76d03bf801422f7191186c58ec7ddb1be33a84d04856663f",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 2,
+     "evidence": "辛口"
+    },
+    {
+     "axis": "acidity",
+     "score": 5,
+     "evidence": "酸味"
+    },
+    {
+     "axis": "umami",
+     "score": 6,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "body",
+     "score": 4,
+     "evidence": "しっかり"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "フルーティ"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0189",
+   "name": "上善如水",
+   "category": "사케",
+   "input_hash": "6ea3423da2d4c83a33fd8f3733c105dde5833d88a7d633b71f7ce2fc025bf256",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 6,
+     "evidence": "甘味"
+    },
+    {
+     "axis": "umami",
+     "score": 4,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "body",
+     "score": 3,
+     "evidence": "軽快"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "フルーティ"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 5,
+     "evidence": "華やか"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0010",
+   "name": "田酒",
+   "category": "사케",
+   "input_hash": "b3def9fb6e3c480fc812ccd21d7bbb6fc166086e434d44cc9c608552d4548096",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 4,
+     "evidence": "甘味"
+    },
+    {
+     "axis": "acidity",
+     "score": 5,
+     "evidence": "酸味"
+    },
+    {
+     "axis": "umami",
+     "score": 6,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "carbonation",
+     "score": 6,
+     "evidence": "ガス"
+    },
+    {
+     "axis": "fruity",
+     "score": 5,
+     "evidence": "フルーティ"
+    },
+    {
+     "axis": "floral_herbal",
+     "score": 4,
+     "evidence": ", 桜"
+    }
+   ]
+  },
+  {
+   "product_id": "sake_0418",
+   "name": "風の森",
+   "category": "사케",
+   "input_hash": "fbb442795b42235d9a0605631f8753066fe339809f670aa6d113f7c89b0d611c",
+   "flavors": [
+    {
+     "axis": "sweetness",
+     "score": 5,
+     "evidence": "甘味"
+    },
+    {
+     "axis": "acidity",
+     "score": 6,
+     "evidence": "酸味"
+    },
+    {
+     "axis": "umami",
+     "score": 4,
+     "evidence": "旨味"
+    },
+    {
+     "axis": "carbonation",
+     "score": 6,
+     "evidence": "ガス"
+    },
+    {
+     "axis": "fruity",
+     "score": 6,
+     "evidence": "フルーティ"
+    }
+   ]
+  }
+ ]
+}

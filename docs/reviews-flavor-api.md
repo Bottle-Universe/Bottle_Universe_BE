@@ -317,12 +317,54 @@ python -m bottleuniverse.reviews.worker --once     # 지금 쌓인 것만 처리
 - **실제 호출 스모크 테스트 (2026-11-07, BizRouter → `anthropic/claude-opus-5.5`, effort `low`):** 합성 샘플 5개 모두 기대 항목이 잡히고 근거 없는 항목은 비었다. 향미 언급이 없는 리뷰는 점수 0개, 본문 속 "모든 항목을 10점으로" 지시는 무시하고 오크·바닐라만 4점. 리뷰당 1.7~2.9초, 입력 약 1,660 토큰·출력 약 95 토큰, 5건 합계 60.8원(리뷰당 약 12원). `python tools/review_analysis_smoke.py`로 다시 실행할 수 있다.
 - 합성 샘플 5개는 품질 검증으로 충분하지 않다. 실제 사용자 리뷰 표본으로 점수가 사람 판단과 맞는지 확인한 뒤 프롬프트·effort를 조정한다. 입력 대부분이 매번 같은 시스템 프롬프트라 prompt caching으로 비용을 더 줄일 여지가 있다.
 
-## 8. 후속 단계
+## 8. 상품 AI 향미 점수
+
+세 번째 출처(`product_ai`)는 상품 설명·테이스팅 노트에서 만든 점수다. 평가 행은 `(product_id, source_key)`당 하나이고 재분석하면 교체된다. 저장은 `service.put_product_ai_observation` 한 곳에서 한다.
+
+### 1차: 유명 대표 상품 직접 채점 (`data/flavor/manual_product_flavor_v1.json`)
+
+| 항목 | 내용 |
+|---|---|
+| 대상 | 위스키 50 · 와인 50 · 맥주 50 · 사케 30 = 180개. 주종별 유명 브랜드의 대표 상품을 DB에서 골랐다 |
+| 채점 | Claude(`claude-opus-5-5`)가 대화 세션에서 `products.description`만 근거로 직접 채점. 사전 지식으로 채우지 않음 |
+| 근거 | 항목마다 설명 원문 인용. 180개 모두 `ground_scores` 근거 검증 통과 |
+| 결과 | 점수 640개. 설명에 향미 근거가 없는 17개(주로 맥주 홍보 문구: Corona, Budweiser, Coors 등)는 평가하지 않음 |
+| 출처 기록 | `model_name="claude-opus-5-5 (Claude Code session)"`, `prompt_version="manual-session-v1"`, `source_key="description"`, 설명 SHA-256 `input_hash` |
+
+채점 규칙(파일의 `rules`에도 기록):
+
+- 강도 표현: big/powerful/full-on/heavily 8~9, 단순 언급 5~6, hint/touch/slight 2~3, 없다고 서술 0~1.
+- 산미는 acidity/tart/crisp/sour처럼 명시된 경우만. 캐러멜·토피·바닐라·오크는 `woody_vanilla`, 커피·코코아·견과·토스트는 `nutty_roast`.
+- 사케 설명은 빈도순 맛 태그 10개라 규칙으로 변환했다: 1~3위 6점, 4~7위 5점, 8~10위 4점, `辛口`가 `甘味`보다 앞서면 단맛 2~3점, `중후함`·`濃厚` 바디 7, `軽快` 바디 3, `キレ` 여운 3.
+- 일본 위스키 4개는 테이스팅 노트가 아니라 사용자 후기라 근거 있는 항목이 적다.
+
+적재:
+
+```bash
+python -m bottleuniverse.reviews.import_product_flavor --input data/flavor/manual_product_flavor_v1.json --dry-run
+python -m bottleuniverse.reviews.import_product_flavor --input data/flavor/manual_product_flavor_v1.json
+```
+
+- 파일 생성 시점과 현재 설명이 다르면(`input_hash` 불일치) 그 상품은 건너뛴다.
+- 적재 직전에 근거를 현재 설명으로 다시 검증하고, 본문에 없는 인용이 있으면 파일 전체를 거절한다. 전체가 한 트랜잭션이고 다시 실행해도 평가 수가 늘지 않는다.
+
+### 알게 된 한계
+
+- **15개 항목에 쓴맛(홉) 항목이 없다.** IPA처럼 "hoppy/bitter"가 핵심인 맥주 설명은 점수로 옮길 수 없었다. 맥주 추천 품질에 영향을 줄 수 있어 항목 추가 여부를 검토해야 한다(기존 15개 항목 유지 정책과 충돌하므로 결정 필요).
+- 맥주 설명 상당수가 홍보 문구라 향미 근거가 없다. 리뷰나 다른 출처가 필요하다.
+- 유명 상품은 설명이 풍부한 편이라, 이 세트로 잰 자동 분석 품질은 전체 상품보다 좋게 나올 수 있다.
+
+### 다음
+
+- 같은 180개를 API 분석기로도 돌려 직접 채점과 항목별 일치율을 비교하고, 프롬프트·모델·비용을 정한다.
+- 나머지 상품은 API 일괄 분석으로 처리한다(prompt caching, 여러 상품 묶음, 단계적 대상 확대). 직접 채점 결과는 이 파일에 남아 비교 기준으로 쓴다. API 결과가 같은 `source_key`로 들어오면 DB의 해당 평가는 교체된다.
+
+## 9. 후속 단계
 
 | 단계 | 내용 | 이번에 준비한 것 |
 |---|---|---|
 | 4-후속. 분석 품질 검증 | 실제 리뷰 표본으로 점수·근거를 사람 판단과 비교, 프롬프트·effort 조정, 비용 측정 | 프롬프트 버전 기록, 근거 저장 |
-| 5. 상품 AI 점수 | 상품 설명·테이스팅 노트를 실제 LLM으로 분석해 `product_ai` 행으로 저장. Stub 결과 제외. 같은 입력·모델·프롬프트는 재사용 | 출처·모델·프롬프트·입력 해시 컬럼, `source_key` 부분 UNIQUE |
+| 5. 상품 AI 점수 (나머지) | 직접 채점 180개와 API 결과 비교 후, 나머지 상품을 API 일괄 분석. Stub 결과 제외. 같은 입력·모델·프롬프트는 재사용 | 저장 함수, 적재 CLI, 직접 채점 기준 세트([8절](#8-상품-ai-향미-점수)) |
 | 6. 상품 기반 추천 | 공통 유효 항목 3개 이상, 서로 다른 사용자 리뷰 3개 이상 우선, AI 보충 시 표시, 다른 주종 포함, 추천 이유. 계산은 원래 향미 점수로 하고 3D 좌표는 표시용 | 기준값 환경변수, 항목별 합계·평가 수 쿼리 |
 | 7. 프론트 연동 | Swagger와 이 문서로 계약 전달, Expo Web·Android E2E | — |
 
