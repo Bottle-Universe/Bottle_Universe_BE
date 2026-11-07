@@ -14,6 +14,17 @@ class ReviewSettings(BaseSettings):
     flavor_min_user_reviews: int = Field(default=3, ge=1)
     # 추천 후보와 기준 상품이 공통으로 가진 유효 향미 항목의 최소 수(추천 단계에서 사용).
     recommend_min_common_axes: int = Field(default=3, ge=1, le=15)
+    # 추천 후보 최소 유사도(0~1). 1 - (공통 항목 평균 절대 차이 / 10).
+    recommend_min_similarity: float = Field(default=0.7, ge=0, le=1)
+    # 기준 상품의 유효 항목을 얼마나 공유하는지(겹침 비율)를 순위 점수에 반영하는 비중.
+    recommend_overlap_weight: float = Field(default=0.2, ge=0, le=1)
+    # 같은 브랜드가 추천 목록을 채우지 않도록 브랜드당 최대 개수.
+    recommend_max_per_brand: int = Field(default=2, ge=1)
+    # 기준 상품의 가장 강한 항목이 이 점수 이상이면 후보도 그 항목이 평가돼 있어야 한다.
+    recommend_signature_score: float = Field(default=7.0, ge=0, le=10)
+    recommend_signature_max_diff: float = Field(default=3.0, ge=0, le=10)
+    # 다른 주종 추천의 목록 내 비율(최소 1개). 같은 주종 후보가 모자라면 남는 자리는 다른 주종으로 채운다.
+    recommend_cross_category_ratio: float = Field(default=0.34, ge=0, le=1)
 
     # 긴 리뷰 LLM 분석. 모델은 환경변수 REVIEW_ANALYSIS_MODEL로 바꿀 수 있다.
     review_analysis_model: str = "claude-opus-5-5"
