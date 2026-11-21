@@ -10,7 +10,7 @@ from ..database import get_db
 from ..reviews import service as review_service
 from ..reviews.config import ReviewSettings, get_review_settings
 from ..reviews.repository import active_flavor_profiles
-from .engine import RecommendSettings, recommend
+from .engine import RecommendSettings, TasteSpace, recommend
 
 router = APIRouter(prefix="/v1", tags=["recommendations"])
 
@@ -25,13 +25,15 @@ class RecommendedProductOut(BaseModel):
 class AxisMatchOut(BaseModel):
     axis: str
     label: str
-    base: float
-    candidate: float
+    base: float = Field(description="기준 상품의 원래 점수(0~10)")
+    candidate: float = Field(description="후보 상품의 원래 점수(0~10)")
+    base_level: str = Field(description="기준 상품의 같은 주종 안 수준: 높음 / 보통 / 낮음")
+    candidate_level: str = Field(description="후보 상품의 같은 주종 안 수준: 높음 / 보통 / 낮음")
 
 
 class RecommendationOut(BaseModel):
     product: RecommendedProductOut
-    similarity: float = Field(description="0~1. 1 - (공통 항목 평균 절대 차이 / 10)")
+    similarity: float = Field(description="0~1. 1 - 공통 항목의 평균 백분위 차이(같은 주종 안의 상대 위치 기준)")
     common_axes: int = Field(description="기준 상품과 함께 평가된 향미 항목 수")
     user_review_count: int
     ai_evaluation_count: int
@@ -70,9 +72,11 @@ def engine_settings(settings: ReviewSettings) -> RecommendSettings:
         min_similarity=settings.recommend_min_similarity,
         overlap_weight=settings.recommend_overlap_weight,
         max_per_brand=settings.recommend_max_per_brand,
-        signature_score=settings.recommend_signature_score,
-        signature_max_diff=settings.recommend_signature_max_diff,
+        signature_percentile=settings.recommend_signature_percentile,
+        signature_max_gap=settings.recommend_signature_max_gap,
         cross_category_ratio=settings.recommend_cross_category_ratio,
+        trust_bonus=settings.recommend_trust_bonus,
+        min_category_samples=settings.recommend_min_category_samples,
     )
 
 
@@ -88,7 +92,8 @@ def get_recommendations(product_id: str, limit: int = Query(default=10, ge=1, le
     profiles = active_flavor_profiles(db)
     base = next((profile for profile in profiles if profile.product_id == product_id), None)
     known = len(base.averages) if base else 0
-    items = recommend(base, profiles, config, limit) if base else []
+    space = TasteSpace(profiles, config.min_category_samples)
+    items = recommend(base, profiles, config, limit, space) if base else []
     return RecommendationsOut(
         status="ok" if known >= config.min_common_axes else "insufficient_flavor_data",
         base=RecommendationBaseOut(
