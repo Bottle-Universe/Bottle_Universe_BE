@@ -6,7 +6,8 @@
 한 트랜잭션에서 다음을 한다.
 1. 파일 검증: 키 관계, 15개 향미 항목, 점수 0~10 정수. product_flavor.csv는 review_scores로 다시 계산해 대조한다.
 2. 향미 평가·외부 리뷰를 비운다. 앱 사용자 리뷰(product_reviews)가 있으면 지우지 않고 멈춘다(--delete-user-reviews로 허용).
-3. 파일에 없는 상품은 삭제하지 않고 비활성(is_active=false)으로 돌린다. 나중에 점수를 붙여 다시 활성화할 수 있다.
+3. 파일에 없는 상품은 기본으로 그대로 둔다(활성 유지). 점수가 없는 상품은 추천 후보에서 자동으로 빠진다.
+   --deactivate-missing을 주면 파일에 없는 상품을 비활성(is_active=false)으로 돌린다(삭제하지 않음).
 4. 파일의 상품을 넣거나 갱신하고 활성화한다. 검색용 파생 컬럼도 다시 만든다.
 5. 리뷰 원문을 external_reviews에, 점수를 flavor_observations에 넣는다.
    - expert_review(평론가 노트, 상품 설명 성격) → product_ai. 사용자 리뷰 수에 세지 않는다.
@@ -175,7 +176,7 @@ def _catalog_values(row: dict, existing: Optional[CatalogProduct]) -> dict:
 
 
 def import_export(directory: Path, session_factory: Callable[[], Session], *, dry_run: bool = False,
-                  delete_user_reviews: bool = False) -> dict:
+                  delete_user_reviews: bool = False, deactivate_missing: bool = False) -> dict:
     data = load_export(Path(directory))
     report: Counter = Counter()
     with session_factory() as db:
@@ -189,9 +190,10 @@ def import_export(directory: Path, session_factory: Callable[[], Session], *, dr
         report["deleted_external_reviews"] = db.execute(delete(ExternalReview)).rowcount
 
         export_ids = [row["product_id"] for row in data["products"]]
-        report["deactivated_products"] = db.execute(
-            update(CatalogProduct).where(CatalogProduct.is_active.is_(True), CatalogProduct.id.not_in(export_ids))
-            .values(is_active=False, updated_at=func.now())).rowcount
+        if deactivate_missing:
+            report["deactivated_products"] = db.execute(
+                update(CatalogProduct).where(CatalogProduct.is_active.is_(True), CatalogProduct.id.not_in(export_ids))
+                .values(is_active=False, updated_at=func.now())).rowcount
         existing = {p.id: p for p in db.scalars(select(CatalogProduct).where(CatalogProduct.id.in_(export_ids)))}
         rows = [_catalog_values(row, existing.get(row["product_id"])) for row in data["products"]]
         report["inserted_products"] = sum(1 for row in rows if row["id"] not in existing)
@@ -248,11 +250,13 @@ def main(argv=None) -> int:
     parser.add_argument("--dir", required=True, type=Path, help="folder holding the four export CSV files")
     parser.add_argument("--dry-run", action="store_true", help="run everything and roll back")
     parser.add_argument("--delete-user-reviews", action="store_true", help="allow deleting existing app user reviews")
+    parser.add_argument("--deactivate-missing", action="store_true",
+                        help="deactivate products that are not in the export (default: leave them as they are)")
     args = parser.parse_args(argv)
     from ..database import SessionLocal
 
-    print(json.dumps(import_export(args.dir, SessionLocal, dry_run=args.dry_run,
-                                   delete_user_reviews=args.delete_user_reviews), ensure_ascii=False, indent=2))
+    print(json.dumps(import_export(args.dir, SessionLocal, dry_run=args.dry_run, delete_user_reviews=args.delete_user_reviews,
+                                   deactivate_missing=args.deactivate_missing), ensure_ascii=False, indent=2))
     return 0
 
 

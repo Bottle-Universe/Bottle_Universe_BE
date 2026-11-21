@@ -676,8 +676,12 @@ def test_import_export_replaces_data_and_deactivates_others(client, pg_sessions,
         assert db.scalar(text("SELECT count(*) FROM external_reviews")) == 0
         assert db.scalar(text("SELECT count(*) FROM flavor_observations")) == 1
 
-    report = import_export(d, pg_sessions)
-    assert report["deleted_observations"] == 1 and report["deactivated_products"] == 1   # p2 (gone은 원래 비활성)
+    kept = import_export(d, pg_sessions)                                               # 기본: 파일 밖 상품은 그대로
+    assert "deactivated_products" not in kept
+    with pg_sessions() as db:
+        assert db.scalar(text("SELECT is_active FROM products WHERE id='p2'")) is True
+    report = import_export(d, pg_sessions, deactivate_missing=True)
+    assert report["deleted_observations"] == 4 and report["deactivated_products"] == 1   # p2 (gone은 원래 비활성)
     assert report["external_reviews"] == 5 and report["reviews_without_scores"] == 1
     assert report["observations_product_ai"] == 1 and report["observations_external_review"] == 3
     with pg_sessions() as db:
