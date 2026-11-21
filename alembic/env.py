@@ -8,6 +8,7 @@ from bottleuniverse.database import Base
 from bottleuniverse.auth import models  # noqa: F401
 from bottleuniverse.products import models as product_models  # noqa: F401
 from bottleuniverse.reviews import models as review_models  # noqa: F401
+from bottleuniverse.personal import models as personal_models  # noqa: F401
 
 config = context.config
 if config.config_file_name:
