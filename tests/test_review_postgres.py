@@ -618,8 +618,9 @@ def test_recommendations_api(client, pg_sessions, tmp_path):
     first, second = body["items"]
     assert first["insufficient_reviews"] is False and first["user_review_count"] == 3 and first["includes_ai"] is True
     assert second["cross_category"] is True and second["insufficient_reviews"] is True
-    assert first["reasons"][0]["axis"] in {"peat_smoky", "finish", "sweet"} and first["reason_text"]
-    assert body["settings"] == {"min_common_axes": 3, "min_user_reviews": 3, "min_similarity": 0.7}
+    assert first["reasons"][0]["axis"] in {"peat_smoky", "finish", "sweet"} and first["reason_text"].endswith("수준이 비슷해요")
+    assert first["reasons"][0]["base_level"] in {"높음", "보통", "낮음"} and "candidate_level" in first["reasons"][0]
+    assert body["settings"] == {"min_common_axes": 3, "min_user_reviews": 3, "min_similarity": 0.8}
 
     assert client.get("/v1/products/p2/recommendations").json()["status"] == "insufficient_flavor_data"
     assert client.get("/v1/products/gone/recommendations").status_code == 404

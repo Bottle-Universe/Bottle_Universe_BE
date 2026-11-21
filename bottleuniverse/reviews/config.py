@@ -14,15 +14,20 @@ class ReviewSettings(BaseSettings):
     flavor_min_user_reviews: int = Field(default=3, ge=1)
     # 추천 후보와 기준 상품이 공통으로 가진 유효 향미 항목의 최소 수(추천 단계에서 사용).
     recommend_min_common_axes: int = Field(default=3, ge=1, le=15)
-    # 추천 후보 최소 유사도(0~1). 1 - (공통 항목 평균 절대 차이 / 10).
-    recommend_min_similarity: float = Field(default=0.7, ge=0, le=1)
+    # 추천 후보 최소 유사도(0~1). 1 - 공통 항목의 평균 백분위 차이(같은 주종 안의 상대 위치 기준).
+    recommend_min_similarity: float = Field(default=0.8, ge=0, le=1)
     # 기준 상품의 유효 항목을 얼마나 공유하는지(겹침 비율)를 순위 점수에 반영하는 비중.
     recommend_overlap_weight: float = Field(default=0.2, ge=0, le=1)
     # 같은 브랜드가 추천 목록을 채우지 않도록 브랜드당 최대 개수.
     recommend_max_per_brand: int = Field(default=2, ge=1)
-    # 기준 상품의 가장 강한 항목이 이 점수 이상이면 후보도 그 항목이 평가돼 있어야 한다.
-    recommend_signature_score: float = Field(default=7.0, ge=0, le=10)
-    recommend_signature_max_diff: float = Field(default=3.0, ge=0, le=10)
+    # 기준 상품에서 같은 주종 대비 가장 두드러진 항목의 백분위가 이 값 이상이면,
+    # 후보도 그 항목이 있어야 하고 백분위 차이가 max_gap 이하여야 한다.
+    recommend_signature_percentile: float = Field(default=0.9, ge=0, le=1)
+    recommend_signature_max_gap: float = Field(default=0.25, ge=0, le=1)
+    # 서로 다른 사용자 리뷰가 기준 이상인 후보의 순위 점수 가산 비율(정렬은 유사도 중심).
+    recommend_trust_bonus: float = Field(default=0.05, ge=0, le=1)
+    # 주종·항목별 백분위를 계산할 최소 상품 수. 미만이면 원래 점수 / 10을 쓴다.
+    recommend_min_category_samples: int = Field(default=30, ge=1)
     # 다른 주종 추천의 목록 내 비율(최소 1개). 같은 주종 후보가 모자라면 남는 자리는 다른 주종으로 채운다.
     recommend_cross_category_ratio: float = Field(default=0.34, ge=0, le=1)
 

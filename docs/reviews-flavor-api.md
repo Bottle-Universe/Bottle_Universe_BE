@@ -363,21 +363,45 @@ python -m bottleuniverse.reviews.import_product_flavor --input data/flavor/manua
 
 `GET /v1/products/{product_id}/recommendations?limit=10` (인증 불필요, `limit` 1~30). 선택한 상품과 향미가 비슷한 상품을 돌려준다. 개인화하지 않는다.
 
-### 규칙
+### 규칙 (v2, 2026-11-21)
+
+목표는 **주종과 상관없이 향미가 비슷한 술**을 찾는 것이다. 15개 점수를 그대로 비교하면 주종 차이가 섞이므로(위스키는 알코올감이 늘 높고, 탄닌은 와인·탄산은 맥주에만 있고, 같은 바디 6점도 주종마다 의미가 다름) **같은 주종 안의 상대 위치(백분위)**로 바꿔 비교한다.
 
 | 단계 | 규칙 | 설정(환경변수, 기본값) |
 |---|---|---|
-| 후보 | 정상 등록 상품(`is_active`) 중 향미 평가가 있는 상품. 기준 상품 제외 | — |
-| 비교 가능 | 기준 상품과 공통으로 평가된 항목이 3개 이상 | `RECOMMEND_MIN_COMMON_AXES=3` |
-| 대표 특징 | 기준 상품의 가장 강한 항목이 7점 이상이면, 후보도 그 항목이 평가돼 있고 차이가 3점 이하 | `RECOMMEND_SIGNATURE_SCORE=7`, `RECOMMEND_SIGNATURE_MAX_DIFF=3` |
-| 유사도 | `1 − (공통 항목 평균 절대 차이 / 10)`. 이 값 이상만 추천 | `RECOMMEND_MIN_SIMILARITY=0.7` |
-| 순위 점수 | `유사도 × (1 − w + w × 겹침 비율)`. 겹침 비율 = 기준 상품 항목 중 공통 항목의 비중(기준에서 강한 항목일수록 비중 큼, 항목 비중 = 1 + 기준 점수) | `RECOMMEND_OVERLAP_WEIGHT=0.2` |
-| 신뢰도 | 서로 다른 사용자 리뷰가 3개 이상인 후보를 먼저, 그다음 나머지(AI 분석·일부 리뷰). 같은 순위 점수면 리뷰 수가 많은 쪽 | `FLAVOR_MIN_USER_REVIEWS=3` |
+| 후보 | 활성 상품 중 향미 평가가 있는 상품. 기준 상품 제외 | — |
+| 상대 위치 | 항목 점수를 같은 주종에서 그 항목이 평가된 상품 사이의 백분위(0~1)로 변환. 표본이 30개 미만이면 원래 점수 ÷ 10 | `RECOMMEND_MIN_CATEGORY_SAMPLES=30` |
+| 주종이 다를 때 | 주종 구조를 나타내는 탄닌·탄산·알코올은 비교에서 뺌 | — |
+| 비교 가능 | 공통으로 비교할 항목이 3개 이상 | `RECOMMEND_MIN_COMMON_AXES=3` |
+| 대표 특징 | 기준 상품에서 같은 주종 대비 가장 두드러진 맛 항목(탄닌·탄산·알코올 제외)이 상위 10%면, 후보도 그 항목이 있고 백분위 차이 0.25 이하 | `RECOMMEND_SIGNATURE_PERCENTILE=0.9`, `RECOMMEND_SIGNATURE_MAX_GAP=0.25` |
+| 유사도 | `1 − 공통 항목의 평균 백분위 차이`. 이 값 이상만 추천 | `RECOMMEND_MIN_SIMILARITY=0.8` |
+| 순위 점수 | `유사도 × (1 − w + w × 겹침 비율) × (1 + 리뷰 충분 가산점)`. **정렬은 유사도 중심**이고, 서로 다른 사용자 리뷰 3개 이상인 상품에 5% 가산. 같은 점수면 리뷰 수가 많은 쪽 | `RECOMMEND_OVERLAP_WEIGHT=0.2`, `RECOMMEND_TRUST_BONUS=0.05`, `FLAVOR_MIN_USER_REVIEWS=3` |
 | 다양성 | 같은 브랜드 최대 2개. 다른 주종은 목록의 34%(최소 1개)까지, 같은 주종 후보가 모자라면 남는 자리를 다른 주종으로 채움 | `RECOMMEND_MAX_PER_BRAND=2`, `RECOMMEND_CROSS_CATEGORY_RATIO=0.34` |
+| 추천 이유 | 수준이 비슷한(백분위 차이 0.2 이하) 항목 중 **기준 상품에서 수준이 높은 항목**을 먼저 3개. 탄닌·탄산·알코올은 다른 항목이 모자랄 때만 | — |
 
-- 계산은 원래 15개 항목 평균 점수(SUM/COUNT 집계)로 한다. 3D 좌표는 쓰지 않는다.
-- 추천 이유는 점수 차이가 가장 작은 항목 3개(같은 차이면 기준 상품에서 더 강한 항목 먼저)를 기준·후보 점수와 함께 준다. "강하니까 좋아할 것"처럼 강도를 선호로 해석하지 않는다.
-- "대표 특징" 규칙이 없으면, 공통 항목만 비교하는 방식 때문에 피트 10점 위스키에 피트 정보가 없는 셰리 위스키가 "비슷하다"고 나온다(개발 DB 실데이터로 확인 후 추가).
+- 3D 좌표는 쓰지 않는다. 향미 강도를 선호로 해석하지 않는다.
+- 추천 이유의 `base`·`candidate`는 원래 점수(0~10), `base_level`·`candidate_level`은 같은 주종 안의 수준(높음·보통·낮음)이다. 주종이 다른 추천은 원래 점수가 달라도 수준이 비슷할 수 있어 수준을 함께 보여 준다.
+
+### v1 → v2 점검 결과 (개발 DB, 점수 있는 2,809개 전체에 추천 10개)
+
+| 지표 | v1 (원래 점수, 리뷰 충분 무조건 먼저) | v2 |
+|---|---|---|
+| 같은 스타일 비율(같은 주종 추천 중, 참고 지표) | 31.2% | 34.1% |
+| 같은 산지 비율(참고 지표) | 10.2% | 13.9% |
+| 한 번이라도 추천된 상품 | 17.0% | 96.5% |
+| 한 상품의 최다 노출 | 254회 | 99회 |
+| 리뷰 충분 상품 비율 | 99.4% | 51.3% |
+| 다른 주종 비율 | 18.5% | 23.7% |
+
+- v1은 리뷰 충분 상품(438개)을 무조건 먼저 보여 줘서 거의 모든 추천이 그 438개로 채워지고 소수 상품에 쏠렸다. v2는 유사도 중심 + 가산점으로 바꿨다(가산점 0%·2%·5%·8%를 비교해 5% 선택).
+- 사례: Laphroaig 10 → Smokehead, Ardbeg Airigh Nam Beist 1990, Johnnie Walker Black Label (이유: "피트·스모키, 바디, 피니시(여운) 수준이 비슷해요").
+- "같은 스타일·산지"는 정답이 아니라 참고 지표다.
+
+### 남은 한계
+
+- 와인의 레드·화이트·로제 구분이 없어 리슬링에 피노 누아·로제가 섞일 수 있다(15개 항목에 색이 없음).
+- 평론 1개뿐인 와인(Wine Enthusiast 1,245개)은 점수 근거가 적어 추천 정확도에 한계가 있다.
+- 맥주·사케는 점수가 아직 없어 추천 후보가 아니다(`insufficient_flavor_data`).
 
 ### 응답
 
@@ -395,12 +419,12 @@ python -m bottleuniverse.reviews.import_product_flavor --input data/flavor/manua
       "insufficient_reviews": true,
       "includes_ai": true,
       "cross_category": false,
-      "reasons": [{"axis": "fruity", "label": "과일향", "base": 3.0, "candidate": 3.0},
-                  {"axis": "peat_smoky", "label": "피트·스모키", "base": 10.0, "candidate": 9.0}],
-      "reason_text": "과일향, 피트·스모키, 피니시(여운) 점수가 비슷해요"
+      "reasons": [{"axis": "peat_smoky", "label": "피트·스모키", "base": 7.5, "candidate": 8.8,
+                   "base_level": "높음", "candidate_level": "높음"}],
+      "reason_text": "피트·스모키, 바디, 피니시(여운) 수준이 비슷해요"
     }
   ],
-  "settings": {"min_common_axes": 3, "min_user_reviews": 3, "min_similarity": 0.7}
+  "settings": {"min_common_axes": 3, "min_user_reviews": 3, "min_similarity": 0.8}
 }
 ```
 
