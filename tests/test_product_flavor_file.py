@@ -25,8 +25,8 @@ def test_manual_file_shape_and_provenance():
 
 def test_manual_file_spot_checks():
     items = {item["product_id"]: {f["axis"]: f["score"] for f in item["flavors"]} for item in load_file(FILE)["items"]}
-    assert items["whisky_wd_0163"]["peaty_smoky"] >= 9          # Laphroaig 10
-    assert items["whisky_1244"]["peaty_smoky"] == 0             # Dalwhinnie 15: "it isn't smoky"
+    assert items["whisky_wd_0163"]["peat_smoky"] >= 9          # Laphroaig 10
+    assert items["whisky_1244"]["peat_smoky"] == 0             # Dalwhinnie 15: "it isn't smoky"
     assert items["beer_1308"]["carbonation"] >= 8               # Asahi Super Dry
     assert items["wine_088077"]["acidity"] >= 7                 # Dr. Loosen dry Riesling
     assert items["beer_1019"] == {}                             # Corona: 설명에 향미 근거 없음

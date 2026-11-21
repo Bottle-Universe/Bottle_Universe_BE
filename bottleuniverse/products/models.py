@@ -6,7 +6,7 @@ from decimal import Decimal
 from typing import Optional
 
 from sqlalchemy import (JSON, Boolean, CheckConstraint, DateTime, ForeignKey,
-                        Index, Numeric, String, Text, UniqueConstraint, Uuid, func, text)
+                        Index, Numeric, SmallInteger, String, Text, UniqueConstraint, Uuid, func, text)
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -27,6 +27,7 @@ class CatalogProduct(Base):
         Index("ix_products_search_tokens", "search_tokens", postgresql_using="gin"),
         Index("ix_products_category_id", "category", "id", postgresql_where=text("is_active")),
         Index("ix_products_country_id", "country", "id", postgresql_where=text("is_active")),
+        CheckConstraint("vintage IS NULL OR vintage BETWEEN 1800 AND 2100", name="ck_products_vintage"),
     )
     id: Mapped[str] = mapped_column(Text, primary_key=True)
     name: Mapped[str] = mapped_column(Text)
@@ -47,6 +48,14 @@ class CatalogProduct(Base):
     search_tokens: Mapped[list] = mapped_column(JSON().with_variant(ARRAY(Text), "postgresql"), default=list)
     search_doc: Mapped[str] = mapped_column(Text().with_variant(TSVECTOR(), "postgresql"), default="")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # 내보낸 데이터셋(0005)에서 추가: 원본 상품명, 스타일 원문, 빈티지, 와인 식별 키, 도수 추정 여부, 이미지
+    name_orig: Mapped[Optional[str]] = mapped_column(Text)
+    style_orig: Mapped[str] = mapped_column(Text, default="", server_default="")
+    vintage: Mapped[Optional[int]] = mapped_column(SmallInteger)
+    wine_key: Mapped[Optional[str]] = mapped_column(Text)
+    abv_estimated: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    image_url: Mapped[Optional[str]] = mapped_column(Text)
+    image_source: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

@@ -20,6 +20,7 @@ from bottleuniverse.database import Base, get_db
 from bottleuniverse.flavor.axes import AXES
 from bottleuniverse.reviews import service
 from bottleuniverse.reviews.analysis import AnalysisError, AnalysisResult, AnalyzerUnavailable
+from bottleuniverse.reviews.import_export import InvalidExport, import_export
 from bottleuniverse.reviews.import_product_flavor import InvalidFlavorFile, import_flavor_file
 from bottleuniverse.reviews.config import ReviewSettings, get_review_settings
 from bottleuniverse.reviews.models import FlavorObservation, ProductReview
@@ -109,23 +110,23 @@ def add_product_ai(pg_sessions, product_id, key="description", **scores):
 
 def test_short_review_crud_and_my_reviews(client, pg_sessions):
     _, auth = make_user(pg_sessions, "alice")
-    assert client.post("/v1/products/p1/reviews", json=short(sweetness=7)).status_code == 401
+    assert client.post("/v1/products/p1/reviews", json=short(sweet=7)).status_code == 401
 
-    created = client.post("/v1/products/p1/reviews", json=short(sweetness=7, peaty_smoky=0), headers=auth)
+    created = client.post("/v1/products/p1/reviews", json=short(sweet=7, peat_smoky=0), headers=auth)
     assert created.status_code == 201, created.text
     body = created.json()
     assert body["type"] == "short" and body["body"] is None and body["author"] == {"nickname": "alice"}
-    assert body["scores"]["sweetness"] == 7 and body["scores"]["peaty_smoky"] == 0 and body["scores"]["acidity"] is None
+    assert body["scores"]["sweet"] == 7 and body["scores"]["peat_smoky"] == 0 and body["scores"]["acidity"] is None
     assert set(body["scores"]) == set(AXES) and body["analysis"]["status"] == "not_required"
 
-    dup = client.post("/v1/products/p1/reviews", json=short(sweetness=1), headers=auth)
+    dup = client.post("/v1/products/p1/reviews", json=short(sweet=1), headers=auth)
     assert dup.status_code == 409 and dup.json()["error"]["code"] == "review_already_exists"
     dup_long = client.post("/v1/products/p1/reviews", json={"type": "long", "body": "달콤하고 스모키한 위스키"}, headers=auth)
     assert dup_long.status_code == 409
 
     updated = client.put("/v1/products/p1/reviews/me", json=short(acidity=4), headers=auth)
     assert updated.status_code == 200
-    assert updated.json()["scores"]["sweetness"] is None and updated.json()["scores"]["acidity"] == 4
+    assert updated.json()["scores"]["sweet"] is None and updated.json()["scores"]["acidity"] == 4
     assert updated.json()["id"] == body["id"]
     assert client.get("/v1/products/p1/reviews/me", headers=auth).json()["scores"]["acidity"] == 4
 
@@ -142,19 +143,19 @@ def test_short_review_crud_and_my_reviews(client, pg_sessions):
 
 @pytest.mark.parametrize("payload", [
     short(),
-    short(sweetness=None),
-    short(sweetness=11),
-    short(sweetness=-1),
-    short(sweetness=7.5),
-    short(sweetness="7"),
-    short(sweetness=True),
+    short(sweet=None),
+    short(sweet=11),
+    short(sweet=-1),
+    short(sweet=7.5),
+    short(sweet="7"),
+    short(sweet=True),
     short(unknown_axis=3),
-    {"type": "short", "scores": {"sweetness": 3}, "body": "본문은 짧은 리뷰에 넣지 않음"},
+    {"type": "short", "scores": {"sweet": 3}, "body": "본문은 짧은 리뷰에 넣지 않음"},
     {"type": "long", "body": "짧음"},
     {"type": "long", "body": "x" * 5001},
-    {"type": "long", "body": "충분히 긴 본문입니다 정말로", "scores": {"sweetness": 3}},
+    {"type": "long", "body": "충분히 긴 본문입니다 정말로", "scores": {"sweet": 3}},
     {"type": "rating", "rating": 5},
-    {"scores": {"sweetness": 3}},
+    {"scores": {"sweet": 3}},
 ])
 def test_invalid_review_payloads_are_rejected(client, pg_sessions, payload):
     _, auth = make_user(pg_sessions, "bob")
@@ -163,36 +164,36 @@ def test_invalid_review_payloads_are_rejected(client, pg_sessions, payload):
 
 
 def test_aggregate_is_sum_over_count_with_equal_weights(client, pg_sessions):
-    add_product_ai(pg_sessions, "p1", sweetness=6, body=5)
+    add_product_ai(pg_sessions, "p1", sweet=6, body=5)
     _, a = make_user(pg_sessions, "short_user")
     long_id, b = make_user(pg_sessions, "long_user")
-    assert client.post("/v1/products/p1/reviews", json=short(sweetness=8, acidity=0), headers=a).status_code == 201
+    assert client.post("/v1/products/p1/reviews", json=short(sweet=8, acidity=0), headers=a).status_code == 201
     review = client.post("/v1/products/p1/reviews", json={"type": "long", "body": "꿀처럼 달고 은은한 바닐라"}, headers=b).json()
     assert review["analysis"]["status"] == "pending" and all(v is None for v in review["scores"].values())
 
     flavor = client.get("/v1/products/p1/flavor").json()
-    assert axis(flavor, "sweetness") == {"axis": "sweetness", "label": "단맛", "average": 7.0, "count": 2}
+    assert axis(flavor, "sweet") == {"axis": "sweet", "label": "단맛", "average": 7.0, "count": 2}
     assert flavor["review_count"] == 2 and flavor["user_review_count"] == 1
 
     with pg_sessions() as db:
-        assert service.record_long_review_analysis(db, uuid.UUID(review["id"]), 1, {"sweetness": 7, "woody_vanilla": 6},
+        assert service.record_long_review_analysis(db, uuid.UUID(review["id"]), 1, {"sweet": 7, "oak_vanilla": 6},
                                                    model_name="claude-test", prompt_version="review-v1",
-                                                   evidence={"sweetness": "꿀처럼 달고"})
+                                                   evidence={"sweet": "꿀처럼 달고"})
     flavor = client.get("/v1/products/p1/flavor").json()
     # AI 6 + short 8 + long 7 → 7.0 (평균의 평균이 아님), 평가 수 3
-    assert axis(flavor, "sweetness")["average"] == 7.0 and axis(flavor, "sweetness")["count"] == 3
+    assert axis(flavor, "sweet")["average"] == 7.0 and axis(flavor, "sweet")["count"] == 3
     assert axis(flavor, "acidity") == {"axis": "acidity", "label": "산미", "average": 0.0, "count": 1}
     assert axis(flavor, "body")["count"] == 1 and axis(flavor, "tannin") == {"axis": "tannin", "label": "탄닌", "average": None, "count": 0}
     assert flavor["user_review_count"] == 2 and flavor["ai_evaluation_count"] == 1
     assert flavor["includes_ai"] is True and flavor["insufficient_reviews"] is True and flavor["min_user_reviews"] == 3
 
     # 순서가 다른 업데이트: short 8 → 2 로 교체하면 (6+2+7)/3 = 5.0. (기존 평균 + 새 값)/2 = 4.5 가 되면 안 된다.
-    client.put("/v1/products/p1/reviews/me", json=short(sweetness=2), headers=a)
-    assert axis(client.get("/v1/products/p1/flavor").json(), "sweetness") == {
-        "axis": "sweetness", "label": "단맛", "average": 5.0, "count": 3}
+    client.put("/v1/products/p1/reviews/me", json=short(sweet=2), headers=a)
+    assert axis(client.get("/v1/products/p1/flavor").json(), "sweet") == {
+        "axis": "sweet", "label": "단맛", "average": 5.0, "count": 3}
     client.delete("/v1/products/p1/reviews/me", headers=a)
     flavor = client.get("/v1/products/p1/flavor").json()
-    assert axis(flavor, "sweetness")["average"] == 6.5 and axis(flavor, "sweetness")["count"] == 2
+    assert axis(flavor, "sweet")["average"] == 6.5 and axis(flavor, "sweet")["count"] == 2
     assert axis(flavor, "acidity")["count"] == 0 and flavor["user_review_count"] == 1
 
     with pg_sessions() as db:
@@ -223,11 +224,11 @@ def test_long_review_versions_guard_late_analysis(client, pg_sessions):
     assert edited["analysis"]["status"] == "pending"
 
     with pg_sessions() as db:
-        assert not service.record_long_review_analysis(db, review_id, 1, {"peaty_smoky": 9},
+        assert not service.record_long_review_analysis(db, review_id, 1, {"peat_smoky": 9},
                                                        model_name="m", prompt_version="v")
         assert service.record_long_review_analysis(db, review_id, 2, {"fruity": 8}, model_name="m", prompt_version="v")
     flavor = client.get("/v1/products/p1/flavor").json()
-    assert axis(flavor, "peaty_smoky")["count"] == 0 and axis(flavor, "fruity")["average"] == 8.0
+    assert axis(flavor, "peat_smoky")["count"] == 0 and axis(flavor, "fruity")["average"] == 8.0
     mine = client.get("/v1/products/p1/reviews/me", headers=auth).json()
     assert mine["analysis"]["status"] == "succeeded" and mine["scores"]["fruity"] == 8
 
@@ -298,7 +299,7 @@ def test_concurrent_creates_keep_one_review(client, pg_sessions):
 
     def post(score):
         barrier.wait()
-        codes.append(client.post("/v1/products/p1/reviews", json=short(sweetness=score), headers=auth).status_code)
+        codes.append(client.post("/v1/products/p1/reviews", json=short(sweet=score), headers=auth).status_code)
 
     threads = [threading.Thread(target=post, args=(score,)) for score in range(4)]
     for thread in threads:
@@ -307,7 +308,7 @@ def test_concurrent_creates_keep_one_review(client, pg_sessions):
         thread.join()
     assert sorted(codes) == [201, 409, 409, 409]
     flavor = client.get("/v1/products/p1/flavor").json()
-    assert axis(flavor, "sweetness")["count"] == 1 and flavor["user_review_count"] == 1
+    assert axis(flavor, "sweet")["count"] == 1 and flavor["user_review_count"] == 1
 
 
 def test_deleting_user_removes_reviews_from_aggregate(client, pg_sessions):
@@ -321,17 +322,17 @@ def test_deleting_user_removes_reviews_from_aggregate(client, pg_sessions):
 
 def test_database_constraints(client, pg_sessions):
     user_id, _ = make_user(pg_sessions, "constraint")
-    add_product_ai(pg_sessions, "p1", sweetness=5)
+    add_product_ai(pg_sessions, "p1", sweet=5)
     cases = [
         # 같은 기존 AI 평가(같은 source_key)는 행 교체만 허용하고 평가 수를 늘리지 않는다.
-        dict(source_type="product_ai", source_key="description", model_name="m", prompt_version="v", sweetness=6),
+        dict(source_type="product_ai", source_key="description", model_name="m", prompt_version="v", sweet=6),
         # 모든 항목이 NULL인 평가는 저장하지 않는다.
         dict(source_type="product_ai", source_key="notes", model_name="m", prompt_version="v"),
         # AI 평가는 모델·프롬프트 버전이 필요하다(Stub 결과를 실제 AI 평가로 저장하지 않기 위함).
-        dict(source_type="product_ai", source_key="notes", sweetness=6),
-        dict(source_type="product_ai", source_key="notes", model_name="m", prompt_version="v", sweetness=11),
+        dict(source_type="product_ai", source_key="notes", sweet=6),
+        dict(source_type="product_ai", source_key="notes", model_name="m", prompt_version="v", sweet=11),
         # 리뷰 기반 평가는 반드시 리뷰에 연결된다.
-        dict(source_type="short_review", sweetness=3),
+        dict(source_type="short_review", sweet=3),
     ]
     for values in cases:
         with pg_sessions() as db:
@@ -350,7 +351,7 @@ def test_database_constraints(client, pg_sessions):
         db.commit()
         # 리뷰 평가의 product_id는 리뷰의 상품과 같아야 한다.
         db.add(FlavorObservation(id=uuid.uuid4(), product_id="p2", review_id=review.id, source_type="short_review",
-                                 sweetness=1, evidence={}))
+                                 sweet=1, evidence={}))
         with pytest.raises(IntegrityError):
             db.commit()
 
@@ -413,20 +414,20 @@ def test_worker_analyzes_pending_long_reviews(client, pg_sessions):
     _, b = make_user(pg_sessions, "worker_b")
     first = write_long(client, a)
     second = write_long(client, b, "향에 대해서는 잘 모르겠지만 즐거웠어요")
-    analyzer = FakeAnalyzer({"sweetness": 7, "woody_vanilla": 6}, {})
+    analyzer = FakeAnalyzer({"sweet": 7, "oak_vanilla": 6}, {})
     report = run_batch(pg_sessions, analyzer, QUEUE_SETTINGS)
     assert (report.claimed, report.succeeded, report.no_flavor) == (2, 1, 1)
     assert analyzer.seen[0] == ("달콤한 꿀과 바닐라, 은은한 오크", "위스키")
 
     mine = client.get("/v1/products/p1/reviews/me", headers=a).json()
     assert mine["analysis"]["status"] == "succeeded" and mine["analysis"]["attempts"] == 1
-    assert mine["scores"]["sweetness"] == 7
+    assert mine["scores"]["sweet"] == 7
     other = client.get("/v1/products/p1/reviews/me", headers=b).json()
     assert other["analysis"]["status"] == "no_flavor" and other["body"] == "향에 대해서는 잘 모르겠지만 즐거웠어요"
     flavor = client.get("/v1/products/p1/flavor").json()
-    assert axis(flavor, "sweetness")["count"] == 1 and flavor["user_review_count"] == 1 and flavor["review_count"] == 2
+    assert axis(flavor, "sweet")["count"] == 1 and flavor["user_review_count"] == 1 and flavor["review_count"] == 2
     with pg_sessions() as db:
-        row = db.execute(text("SELECT model_name, prompt_version, evidence->>'sweetness', input_hash "
+        row = db.execute(text("SELECT model_name, prompt_version, evidence->>'sweet', input_hash "
                               "FROM flavor_observations WHERE review_id=:id"), {"id": first["id"]}).one()
     assert row[0] == "claude-opus-5-5" and row[1] == "review-flavor-v2" and row[2] == "근거" and len(row[3]) == 64
     assert review_state(pg_sessions, second["id"]).idle
@@ -466,7 +467,7 @@ def test_permanent_failure_waits_for_user_and_retry_rules(client, pg_sessions):
     assert (state[0], state[2], state.idle) == ("failed", "llm_refusal", True)
 
     _, short_auth = make_user(pg_sessions, "short_retry")
-    client.post("/v1/products/p1/reviews", json=short(sweetness=1), headers=short_auth)
+    client.post("/v1/products/p1/reviews", json=short(sweet=1), headers=short_auth)
     assert client.post("/v1/products/p1/reviews/me/analysis/retry", headers=short_auth).status_code == 409
     _, nobody = make_user(pg_sessions, "no_review")
     assert client.post("/v1/products/p1/reviews/me/analysis/retry", headers=nobody).status_code == 404
@@ -480,9 +481,9 @@ def test_edit_during_analysis_discards_the_stale_result(client, pg_sessions):
     def edit():
         client.put("/v1/products/p1/reviews/me", json={"type": "long", "body": "고친 본문: 상큼한 산미"}, headers=auth)
 
-    report = run_batch(pg_sessions, FakeAnalyzer({"peaty_smoky": 9}, on_call=edit), QUEUE_SETTINGS)
+    report = run_batch(pg_sessions, FakeAnalyzer({"peat_smoky": 9}, on_call=edit), QUEUE_SETTINGS)
     assert report.stale == 1 and report.succeeded == 0
-    assert axis(client.get("/v1/products/p1/flavor").json(), "peaty_smoky")["count"] == 0
+    assert axis(client.get("/v1/products/p1/flavor").json(), "peat_smoky")["count"] == 0
     assert client.get("/v1/products/p1/reviews/me", headers=auth).json()["analysis"]["status"] == "pending"
     analyzer = FakeAnalyzer({"acidity": 8})
     assert run_batch(pg_sessions, analyzer, QUEUE_SETTINGS).succeeded == 1
@@ -550,8 +551,8 @@ def set_description(pg_sessions, text_value, product_id="p1"):
 
 def test_import_product_ai_scores_is_idempotent_and_joins_the_aggregate(client, pg_sessions, tmp_path):
     set_description(pg_sessions, DESCRIPTION)
-    path = flavor_file(tmp_path, [{"axis": "sweetness", "score": 6, "evidence": "Honeyed and sweet"},
-                                  {"axis": "peaty_smoky", "score": 8, "evidence": "a big, peaty smoke"}])
+    path = flavor_file(tmp_path, [{"axis": "sweet", "score": 6, "evidence": "Honeyed and sweet"},
+                                  {"axis": "peat_smoky", "score": 8, "evidence": "a big, peaty smoke"}])
     assert import_flavor_file(path, pg_sessions, dry_run=True)["inserted"] == 1
     with pg_sessions() as db:
         assert db.scalar(text("SELECT count(*) FROM flavor_observations")) == 0
@@ -559,27 +560,27 @@ def test_import_product_ai_scores_is_idempotent_and_joins_the_aggregate(client, 
     assert import_flavor_file(path, pg_sessions)["unchanged"] == 1
 
     _, auth = make_user(pg_sessions, "with_ai")
-    client.post("/v1/products/p1/reviews", json=short(sweetness=8), headers=auth)
+    client.post("/v1/products/p1/reviews", json=short(sweet=8), headers=auth)
     flavor = client.get("/v1/products/p1/flavor").json()
-    assert axis(flavor, "sweetness") == {"axis": "sweetness", "label": "단맛", "average": 7.0, "count": 2}
-    assert axis(flavor, "peaty_smoky")["count"] == 1
+    assert axis(flavor, "sweet") == {"axis": "sweet", "label": "단맛", "average": 7.0, "count": 2}
+    assert axis(flavor, "peat_smoky")["count"] == 1
     assert flavor["ai_evaluation_count"] == 1 and flavor["includes_ai"] is True and flavor["user_review_count"] == 1
     with pg_sessions() as db:
-        row = db.execute(text("SELECT model_name, prompt_version, evidence->>'peaty_smoky' FROM flavor_observations "
+        row = db.execute(text("SELECT model_name, prompt_version, evidence->>'peat_smoky' FROM flavor_observations "
                               "WHERE source_type='product_ai'")).one()
     assert tuple(row) == ("claude-test (session)", "manual-test", "a big, peaty smoke")
 
     # 점수가 바뀌면 같은 행을 교체한다(평가 수 그대로).
-    changed = flavor_file(tmp_path, [{"axis": "sweetness", "score": 4, "evidence": "Honeyed and sweet"}])
+    changed = flavor_file(tmp_path, [{"axis": "sweet", "score": 4, "evidence": "Honeyed and sweet"}])
     assert import_flavor_file(changed, pg_sessions)["updated"] == 1
     flavor = client.get("/v1/products/p1/flavor").json()
-    assert axis(flavor, "sweetness")["average"] == 6.0 and axis(flavor, "peaty_smoky")["count"] == 0
+    assert axis(flavor, "sweet")["average"] == 6.0 and axis(flavor, "peat_smoky")["count"] == 0
     assert flavor["ai_evaluation_count"] == 1
 
 
 def test_import_skips_changed_descriptions_and_rejects_ungrounded_evidence(client, pg_sessions, tmp_path):
     set_description(pg_sessions, DESCRIPTION)
-    stale = flavor_file(tmp_path, [{"axis": "sweetness", "score": 6, "evidence": "Honeyed and sweet"}],
+    stale = flavor_file(tmp_path, [{"axis": "sweet", "score": 6, "evidence": "Honeyed and sweet"}],
                         description="an older description")
     report = import_flavor_file(stale, pg_sessions)
     assert report["description_changed"] == 1 and report["problems"][0]["reason"] == "description_changed"
@@ -593,7 +594,7 @@ def test_import_skips_changed_descriptions_and_rejects_ungrounded_evidence(clien
         assert db.scalar(text("SELECT count(*) FROM flavor_observations")) == 0
     with pytest.raises(ValueError):
         with pg_sessions() as db:
-            service.put_product_ai_observation(db, "p1", "description", {"sweetness": 11}, model_name="m",
+            service.put_product_ai_observation(db, "p1", "description", {"sweet": 11}, model_name="m",
                                                prompt_version="v", input_hash="0" * 64)
 
 
@@ -603,12 +604,12 @@ def test_recommendations_api(client, pg_sessions, tmp_path):
         for pid, name, category in [("p3", "Peated Twin", "위스키"), ("p4", "Smoky Beer", "맥주"), ("p5", "Sweet Wine", "와인")]:
             db.execute(text("INSERT INTO products(id,name,category,source) VALUES (:i,:n,:c,'test')"),
                        {"i": pid, "n": name, "c": category})
-    for pid, scores in [("p1", dict(peaty_smoky=9, finish=8, sweetness=3)), ("p3", dict(peaty_smoky=8, finish=7, sweetness=3)),
-                        ("p4", dict(peaty_smoky=8, finish=6, sweetness=2)), ("p5", dict(sweetness=9, fruity=8, acidity=5))]:
+    for pid, scores in [("p1", dict(peat_smoky=9, finish=8, sweet=3)), ("p3", dict(peat_smoky=8, finish=7, sweet=3)),
+                        ("p4", dict(peat_smoky=8, finish=6, sweet=2)), ("p5", dict(sweet=9, fruity=8, acidity=5))]:
         add_product_ai(pg_sessions, pid, **scores)
     users = [make_user(pg_sessions, f"rec{i}")[1] for i in range(3)]
     for auth_header in users:
-        client.post("/v1/products/p3/reviews", json=short(peaty_smoky=8, finish=7, sweetness=3), headers=auth_header)
+        client.post("/v1/products/p3/reviews", json=short(peat_smoky=8, finish=7, sweet=3), headers=auth_header)
 
     body = client.get("/v1/products/p1/recommendations").json()
     assert body["status"] == "ok" and body["base"]["known_axes"] == 3 and body["base"]["includes_ai"] is True
@@ -617,9 +618,94 @@ def test_recommendations_api(client, pg_sessions, tmp_path):
     first, second = body["items"]
     assert first["insufficient_reviews"] is False and first["user_review_count"] == 3 and first["includes_ai"] is True
     assert second["cross_category"] is True and second["insufficient_reviews"] is True
-    assert first["reasons"][0]["axis"] in {"peaty_smoky", "finish", "sweetness"} and first["reason_text"]
+    assert first["reasons"][0]["axis"] in {"peat_smoky", "finish", "sweet"} and first["reason_text"]
     assert body["settings"] == {"min_common_axes": 3, "min_user_reviews": 3, "min_similarity": 0.7}
 
     assert client.get("/v1/products/p2/recommendations").json()["status"] == "insufficient_flavor_data"
     assert client.get("/v1/products/gone/recommendations").status_code == 404
     assert client.get("/v1/products/p1/recommendations", params={"limit": 31}).status_code == 422
+
+
+# ── 내보낸 데이터셋 적재 ─────────────────────────────────────────────────
+AXIS_HEADER = ",".join(AXES)
+
+
+def write_export(tmp_path, *, flavor_override=None):
+    d = tmp_path / "export"
+    d.mkdir(exist_ok=True)
+    (d / "products.csv").write_text(
+        "﻿product_id,name,name_orig,category,style,style_orig,country,region,abv,abv_estimated,vintage,wine_key,description,source,image_url,image_source\n"
+        "p1,Test Whisky 12,\"Test Whisky 12, 40%\",위스키,싱글몰트 스카치,Single Malt Scotch,스코틀랜드,아일라,40.0,False,,,,test,https://img/p1.jpg,connosr\n"
+        "ws_new,New Wine,New Wine,와인,레드 블렌드,Red Blend,스페인,,13.5,True,2019,newwine,,winesensed,,\n",
+        encoding="utf-8")
+    (d / "reviews.csv").write_text(
+        "﻿review_id,product_id,source,text_type,lang,text,source_url,rating\n"
+        "seed_p1,p1,test,expert_review,en,Peaty and sweet with a long finish.,,\n"
+        "ext_1,p1,connosr,user_review,en,Very smoky and sweet.,https://x/1,88\n"
+        "ext_2,p1,connosr,user_review,en,Smoke everywhere.,https://x/2,90\n"
+        "ws_new_1,ws_new,vivino_winesensed,user_review,en,Fruity and fresh.,,\n"
+        "ws_new_2,ws_new,vivino_winesensed,user_review,en,Nothing to say about taste.,,\n",
+        encoding="utf-8")
+    def row(rid, **v):
+        return rid + "," + ",".join(str(v.get(a, "")) for a in AXES) + ",claude-haiku-5-5,v3"
+    (d / "review_scores.csv").write_text(
+        f"﻿review_id,{AXIS_HEADER},model,prompt_version\n" + "\n".join([
+            row("seed_p1", sweet=6, peat_smoky=8, finish=7), row("ext_1", sweet=8, peat_smoky=9),
+            row("ext_2", peat_smoky=10), row("ws_new_1", fruity=7, acidity=6), row("ws_new_2")]) + "\n", encoding="utf-8")
+    def frow(pid, n, means):
+        cells = []
+        for a in AXES:
+            vals = means.get(a, [])
+            cells += [f"{round(sum(vals) / len(vals), 2)}" if vals else "", str(len(vals))]
+        return f"{pid},{n}," + ",".join(cells) + f",{sum(1 for a in AXES if means.get(a))}"
+    means = {"p1": {"sweet": [6, 8], "peat_smoky": [8, 9, 10], "finish": [7]}, "ws_new": {"fruity": [7], "acidity": [6]}}
+    if flavor_override:
+        means["p1"]["sweet"] = flavor_override
+    header = "product_id,n_reviews," + ",".join(f"{a},{a}_n" for a in AXES) + ",axes_filled"
+    (d / "product_flavor.csv").write_text("﻿" + header + "\n" + frow("p1", 3, means["p1"]) + "\n" + frow("ws_new", 2, means["ws_new"]) + "\n",
+                                          encoding="utf-8")
+    return d
+
+
+def test_import_export_replaces_data_and_deactivates_others(client, pg_sessions, tmp_path):
+    add_product_ai(pg_sessions, "p2", key="old_manual", sweet=3)          # 기존 점수는 비워진다
+    d = write_export(tmp_path)
+    dry = import_export(d, pg_sessions, dry_run=True)
+    assert dry["inserted_products"] == 1 and dry["updated_products"] == 1
+    with pg_sessions() as db:
+        assert db.scalar(text("SELECT count(*) FROM external_reviews")) == 0
+        assert db.scalar(text("SELECT count(*) FROM flavor_observations")) == 1
+
+    report = import_export(d, pg_sessions)
+    assert report["deleted_observations"] == 1 and report["deactivated_products"] == 1   # p2 (gone은 원래 비활성)
+    assert report["external_reviews"] == 5 and report["reviews_without_scores"] == 1
+    assert report["observations_product_ai"] == 1 and report["observations_external_review"] == 3
+    with pg_sessions() as db:
+        assert db.scalar(text("SELECT is_active FROM products WHERE id='p2'")) is False
+        row = db.execute(text("SELECT name, name_orig, variety, style_orig, abv_estimated, image_url, is_active, search_text "
+                              "FROM products WHERE id='p1'")).one()
+        assert row.name == "Test Whisky 12" and row.name_orig == "Test Whisky 12, 40%" and row.variety == "싱글몰트 스카치"
+        assert row.style_orig == "Single Malt Scotch" and row.abv_estimated is False and row.is_active and "test" in row.search_text.split()
+        new = db.execute(text("SELECT vintage, wine_key, abv_estimated, source FROM products WHERE id='ws_new'")).one()
+        assert tuple(new) == (2019, "newwine", True, "winesensed")
+        assert db.scalar(text("SELECT source_rating FROM external_reviews WHERE id='ext_1'")) == 88
+    flavor = client.get("/v1/products/p1/flavor").json()
+    assert axis(flavor, "sweet")["average"] == 7.0 and axis(flavor, "sweet")["count"] == 2
+    assert axis(flavor, "peat_smoky") == {"axis": "peat_smoky", "label": "피트·스모키", "average": 9.0, "count": 3}
+    assert flavor["user_review_count"] == 2 and flavor["ai_evaluation_count"] == 1      # 외부 사용자 리뷰는 리뷰 수에 포함
+    assert client.get("/v1/products/p2/flavor").status_code == 404                     # 비활성 상품
+    assert import_export(d, pg_sessions)["external_reviews"] == 5                      # 다시 적재해도 중복 없음
+    with pg_sessions() as db:
+        assert db.scalar(text("SELECT count(*) FROM flavor_observations")) == 4
+
+
+def test_import_export_rejects_bad_files_and_protects_user_reviews(client, pg_sessions, tmp_path):
+    with pytest.raises(InvalidExport, match="does not match"):
+        import_export(write_export(tmp_path, flavor_override=[1, 1]), pg_sessions)
+    _, auth = make_user(pg_sessions, "keep_me")
+    client.post("/v1/products/p1/reviews", json=short(sweet=5), headers=auth)
+    with pytest.raises(InvalidExport, match="app user reviews"):
+        import_export(write_export(tmp_path), pg_sessions)
+    with pg_sessions() as db:
+        assert db.scalar(text("SELECT count(*) FROM product_reviews")) == 1
+    assert import_export(write_export(tmp_path), pg_sessions, delete_user_reviews=True)["deleted_user_reviews"] == 1

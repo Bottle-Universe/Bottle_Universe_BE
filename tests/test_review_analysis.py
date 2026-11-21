@@ -19,28 +19,28 @@ def raw(**items):
 
 def test_only_scores_quoted_from_the_review_are_kept():
     result = ground_scores(BODY, raw(
-        sweetness=(7, "꿀처럼 달고"),
-        woody_vanilla=(6, "은은한 vanilla 향"),     # 공백·대소문자 차이는 허용
+        sweet=(7, "꿀처럼 달고"),
+        oak_vanilla=(6, "은은한 vanilla 향"),     # 공백·대소문자 차이는 허용
         carbonation=(0, "탄산은 전혀 없어요"),      # 0은 근거가 있는 '특성 없음'
-        peaty_smoky=(8, "스모키한 피트"),           # 본문에 없는 인용 → 버림
+        peat_smoky=(8, "스모키한 피트"),           # 본문에 없는 인용 → 버림
         body=(5, None),                             # 근거 없는 점수 → 버림
     ))
-    assert result.scores["sweetness"] == 7 and result.scores["woody_vanilla"] == 6 and result.scores["carbonation"] == 0
-    assert result.scores["peaty_smoky"] is None and result.scores["body"] is None and result.scores["acidity"] is None
-    assert sorted(result.dropped_axes) == ["body", "peaty_smoky"]
-    assert set(result.evidence) == {"sweetness", "woody_vanilla", "carbonation"}
+    assert result.scores["sweet"] == 7 and result.scores["oak_vanilla"] == 6 and result.scores["carbonation"] == 0
+    assert result.scores["peat_smoky"] is None and result.scores["body"] is None and result.scores["acidity"] is None
+    assert sorted(result.dropped_axes) == ["body", "peat_smoky"]
+    assert set(result.evidence) == {"sweet", "oak_vanilla", "carbonation"}
 
 
 def test_empty_list_means_no_flavor_and_duplicates_keep_the_first():
     assert all(v is None for v in ground_scores(BODY, {"flavors": []}).scores.values())
-    result = ground_scores(BODY, {"flavors": [{"axis": "sweetness", "score": 7, "evidence": "꿀처럼 달고"},
-                                              {"axis": "sweetness", "score": 2, "evidence": "꿀처럼 달고"}]})
-    assert result.scores["sweetness"] == 7
+    result = ground_scores(BODY, {"flavors": [{"axis": "sweet", "score": 7, "evidence": "꿀처럼 달고"},
+                                              {"axis": "sweet", "score": 2, "evidence": "꿀처럼 달고"}]})
+    assert result.scores["sweet"] == 7
 
 
-@pytest.mark.parametrize("bad", [raw(sweetness=(11, "꿀처럼 달고")), raw(sweetness=(True, "꿀처럼 달고")),
-                                 raw(sweetness=("7", "꿀처럼 달고")), raw(unknown_axis=(3, "꿀처럼 달고")),
-                                 {"sweetness": {"score": 1, "evidence": "꿀"}}, {"flavors": ["x"]}, []])
+@pytest.mark.parametrize("bad", [raw(sweet=(11, "꿀처럼 달고")), raw(sweet=(True, "꿀처럼 달고")),
+                                 raw(sweet=("7", "꿀처럼 달고")), raw(unknown_axis=(3, "꿀처럼 달고")),
+                                 {"sweet": {"score": 1, "evidence": "꿀"}}, {"flavors": ["x"]}, []])
 def test_malformed_output_is_rejected(bad):
     with pytest.raises(AnalysisError) as error:
         ground_scores(BODY, bad)
@@ -85,9 +85,9 @@ def response(payload, stop_reason="end_turn", model="claude-opus-5-5"):
 
 
 def test_claude_request_uses_structured_output_and_records_serving_model():
-    client, messages = client_for(response(raw(sweetness=(7, "꿀처럼 달고")), model="claude-opus-4-8"))
+    client, messages = client_for(response(raw(sweet=(7, "꿀처럼 달고")), model="claude-opus-4-8"))
     result = ClaudeReviewAnalyzer("claude-opus-5-5", client=client).analyze(BODY, "위스키")
-    assert result.scores["sweetness"] == 7 and result.model_name == "claude-opus-4-8"
+    assert result.scores["sweet"] == 7 and result.model_name == "claude-opus-4-8"
     assert result.prompt_version == "review-flavor-v2"
     call = messages.calls[0]
     assert call["model"] == "claude-opus-5-5" and "tool_choice" not in call and "tools" not in call
@@ -127,11 +127,11 @@ def test_configuration_errors_stop_the_worker(cls, code):
 
 
 def test_gateway_mode_omits_anthropic_only_fallback_and_reads_prose_json():
-    payload = json.dumps(raw(sweetness=(7, "꿀처럼 달고")), ensure_ascii=False)
+    payload = json.dumps(raw(sweet=(7, "꿀처럼 달고")), ensure_ascii=False)
     wrapped = response(f"분석 결과입니다.\n```json\n{payload}\n```", model="anthropic/claude-opus-5.5")
     client, messages = client_for(wrapped)
     result = ClaudeReviewAnalyzer("anthropic/claude-opus-5.5", client=client, server_fallback=False).analyze(BODY)
-    assert result.scores["sweetness"] == 7 and result.model_name == "anthropic/claude-opus-5.5"
+    assert result.scores["sweet"] == 7 and result.model_name == "anthropic/claude-opus-5.5"
     assert "fallbacks" not in messages.calls[0] and "betas" not in messages.calls[0]
     assert "output_config" in messages.calls[0]
 

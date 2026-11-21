@@ -1,7 +1,7 @@
 # 현재 구현된 데이터베이스 ERD와 컬럼 설명
 
-- 기준: 2026-11-07, `0004_review_analysis_queue`.
-- 업무 테이블 8개 + 검색 집계 뷰 1개 + Alembic 관리 테이블 1개. 전체 105개 컬럼.
+- 기준: 2026-11-21, `0005_export_dataset`.
+- 업무 테이블 9개 + 검색 집계 뷰 1개 + Alembic 관리 테이블 1개. `0005`에서 `external_reviews` 테이블, `products` 컬럼 7개, `flavor_observations.external_review_id`를 추가하고 향미 항목 컬럼 이름을 바꿨다.
 - 목표 17개 테이블의 전체 설계와 다르다. 향미 모델·3D 좌표 저장, 개인 기록(스캔 이력·보관함), 커뮤니티·친구는 아직 미구현.
 - 리뷰 정책·API는 [리뷰·향미 집계 명세](reviews-flavor-api.md)를 따른다.
 - PK: 기본키, FK: 외래키, UK: 고유값. NULL은 정보 없음/미발생 상태를 허용한다.
@@ -109,8 +109,8 @@ erDiagram
         varchar(20) source_type "NOT NULL"
         uuid review_id FK, UK "NULL 허용"
         text source_key "NULL 허용"
-        smallint sweetness "NULL 허용; 이하 15개 향미 항목 동일"
-        smallint peaty_smoky "NULL 허용"
+        smallint sweet "NULL 허용; 이하 15개 향미 항목 동일"
+        smallint peat_smoky "NULL 허용"
         integer review_content_version "NULL 허용"
         text model_name "NULL 허용"
         text prompt_version "NULL 허용"
@@ -272,7 +272,7 @@ erDiagram
 | `source_type` | `varchar(20)` | — | 아니오 | short_review / long_review_llm / product_ai. 모두 가중치 1. |
 | `review_id` | `uuid` | FK, UK | 예 | 리뷰 기반 평가의 리뷰. (review_id, product_id) → product_reviews(id, product_id), CASCADE. |
 | `source_key` | `text` | — | 예 | 상품 AI 평가 식별자. product_ai만 필수. |
-| `sweetness` ~ `peaty_smoky` | `smallint` ×15 | — | 예 | `flavor/axes.py` 순서의 15개 항목, 0~10. NULL은 평가하지 않음. |
+| `sweet` ~ `peat_smoky` | `smallint` ×15 | — | 예 | `flavor/axes.py` 순서의 15개 항목, 0~10. NULL은 평가하지 않음. |
 | `review_content_version` | `integer` | — | 예 | 긴 리뷰 분석 시점의 content_version. |
 | `model_name` | `text` | — | 예 | LLM 모델. LLM 출처는 필수. |
 | `prompt_version` | `text` | — | 예 | 프롬프트 버전. LLM 출처는 필수. |
@@ -284,6 +284,22 @@ erDiagram
 - 부분 UNIQUE `(product_id, source_key) WHERE source_type='product_ai'`. 인덱스 `(product_id, source_type)`.
 - CHECK: 모든 항목이 NULL인 행 금지, 출처별 review_id/source_key/review_content_version 일치.
 - 항목별 평균은 저장하지 않고 이 테이블의 SUM/COUNT로 계산한다.
+
+## external_reviews — 외부 리뷰 원문 (0005)
+
+| 컬럼 | 실제 DB 타입 | 키 | NULL 허용 | 설명 |
+|---|---|---|---|---|
+| `id` | `text` | PK | 아니오 | 내보낸 데이터셋의 review_id. |
+| `product_id` | `text` | FK | 아니오 | 상품. products.id 참조, CASCADE. |
+| `source` | `text` | — | 아니오 | 원 사이트(connosr, whisky_advocate, wine_enthusiast, vivino_winesensed 등). |
+| `text_type` | `varchar(16)` | — | 아니오 | expert_review(→ product_ai 점수) / user_review(→ external_review 점수, 사용자 리뷰 수에 포함). |
+| `lang` | `varchar(8)` | — | 아니오 | 언어. 현재 전부 en. |
+| `body` | `text` | — | 아니오 | 리뷰 원문. |
+| `source_url` | `text` | — | 예 | 원문 주소. |
+| `source_rating` | `numeric(6,2)` | — | 예 | 원 사이트 100점 평점(Connosr). 보관만 하고 화면·집계에 쓰지 않음. |
+| `imported_at` | `timestamptz` | — | 아니오 | 적재 시각. |
+
+`products`에 추가된 컬럼(0005): `name_orig`(원본 상품명), `style_orig`(스타일 원문, 한글 스타일은 `variety`), `vintage`(1800~2100), `wine_key`, `abv_estimated`(도수 추정 여부), `image_url`, `image_source`.
 
 ## product_term_stats — 전역 검색 통계 · 집계 뷰
 
@@ -298,4 +314,4 @@ erDiagram
 
 | 컬럼 | 실제 DB 타입 | 키 | NULL 허용 | 설명 |
 |---|---|---|---|---|
-| `version_num` | `varchar(32)` | PK | 아니오 | 현재 적용된 Alembic revision. 현재 값은 0004_review_analysis_queue. |
+| `version_num` | `varchar(32)` | PK | 아니오 | 현재 적용된 Alembic revision. 현재 값은 0005_export_dataset. |

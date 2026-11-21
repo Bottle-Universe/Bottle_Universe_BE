@@ -11,7 +11,7 @@ from __future__ import annotations
 import uuid
 
 from sqlalchemy import (JSON, CheckConstraint, Column, DateTime, ForeignKey, ForeignKeyConstraint,
-                        Index, Integer, SmallInteger, String, Table, Text, UniqueConstraint, Uuid, func, text)
+                        Index, Integer, Numeric, SmallInteger, String, Table, Text, UniqueConstraint, Uuid, func, text)
 from sqlalchemy.dialects.postgresql import JSONB
 
 from ..database import Base
@@ -23,8 +23,11 @@ ANALYSIS_STATUSES = ("not_required", "pending", "processing", "succeeded", "no_f
 SOURCE_SHORT_REVIEW = "short_review"
 SOURCE_LONG_REVIEW = "long_review_llm"
 SOURCE_PRODUCT_AI = "product_ai"
-SOURCE_TYPES = (SOURCE_SHORT_REVIEW, SOURCE_LONG_REVIEW, SOURCE_PRODUCT_AI)
-USER_SOURCE_TYPES = (SOURCE_SHORT_REVIEW, SOURCE_LONG_REVIEW)
+# 외부 사이트에서 가져온 사용자 리뷰(Connosr·Vivino 등)를 LLM으로 분석한 점수. 사용자 리뷰 수에 포함한다.
+SOURCE_EXTERNAL_REVIEW = "external_review"
+SOURCE_TYPES = (SOURCE_SHORT_REVIEW, SOURCE_LONG_REVIEW, SOURCE_PRODUCT_AI, SOURCE_EXTERNAL_REVIEW)
+USER_SOURCE_TYPES = (SOURCE_SHORT_REVIEW, SOURCE_LONG_REVIEW, SOURCE_EXTERNAL_REVIEW)
+EXTERNAL_TEXT_TYPES = ("expert_review", "user_review")
 
 
 def _in(column: str, values: tuple[str, ...]) -> str:
@@ -69,6 +72,26 @@ review_table = Table(
 )
 
 
+external_review_table = Table(
+    "external_reviews", Base.metadata,
+    Column("id", Text, primary_key=True),
+    Column("product_id", Text, ForeignKey("products.id", ondelete="CASCADE"), nullable=False),
+    Column("source", Text, nullable=False),
+    # expert_review: 평론가 테이스팅 노트(상품 설명 성격) → product_ai 점수. user_review: 외부 사용자 리뷰 → external_review 점수.
+    Column("text_type", String(16), nullable=False),
+    Column("lang", String(8), nullable=False, default="en", server_default="en"),
+    Column("body", Text, nullable=False),
+    Column("source_url", Text, nullable=True),
+    # 원 사이트의 100점 평점(Connosr). 별점을 받지 않는 정책이라 화면·집계에는 쓰지 않고 보관만 한다.
+    Column("source_rating", Numeric(6, 2), nullable=True),
+    Column("imported_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    CheckConstraint("length(trim(id)) > 0 AND length(trim(source)) > 0 AND length(trim(body)) > 0",
+                    name="ck_external_reviews_required"),
+    CheckConstraint(_in("text_type", EXTERNAL_TEXT_TYPES), name="ck_external_reviews_text_type"),
+    Index("ix_external_reviews_product", "product_id", "text_type"),
+)
+
+
 observation_table = Table(
     "flavor_observations", Base.metadata,
     Column("id", Uuid, primary_key=True, default=uuid.uuid4),
@@ -77,6 +100,7 @@ observation_table = Table(
     Column("review_id", Uuid, nullable=True),
     # 상품 AI 평가의 식별자(예: 'description'). 같은 키 재분석은 행을 교체해 평가 수를 늘리지 않는다.
     Column("source_key", Text, nullable=True),
+    Column("external_review_id", Text, ForeignKey("external_reviews.id", ondelete="CASCADE"), nullable=True),
     *[Column(axis, SmallInteger, nullable=True) for axis in AXES],
     Column("review_content_version", Integer, nullable=True),
     Column("model_name", Text, nullable=True),
@@ -88,6 +112,12 @@ observation_table = Table(
     ForeignKeyConstraint(["review_id", "product_id"], ["product_reviews.id", "product_reviews.product_id"],
                          ondelete="CASCADE", name="fk_flavor_observations_review"),
     UniqueConstraint("review_id", name="uq_flavor_observations_review"),
+    UniqueConstraint("external_review_id", name="uq_flavor_observations_external_review"),
+    CheckConstraint(
+        "(source_type <> 'external_review' OR external_review_id IS NOT NULL) AND "
+        "(external_review_id IS NULL OR source_type IN ('external_review','product_ai'))",
+        name="ck_flavor_observations_external",
+    ),
     CheckConstraint(_in("source_type", SOURCE_TYPES), name="ck_flavor_observations_source"),
     CheckConstraint(
         "(source_type IN ('short_review','long_review_llm')) = (review_id IS NOT NULL) AND "
@@ -114,6 +144,10 @@ observation_table = Table(
 
 class ProductReview(Base):
     __table__ = review_table
+
+
+class ExternalReview(Base):
+    __table__ = external_review_table
 
 
 class FlavorObservation(Base):
