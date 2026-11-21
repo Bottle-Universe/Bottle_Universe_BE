@@ -81,9 +81,9 @@ erDiagram
     classDef existing fill:#eff6ff,stroke:#3b82f6,color:#172554
     classDef extended fill:#fff7ed,stroke:#f59e0b,color:#431407
     classDef planned fill:#ecfdf5,stroke:#10b981,color:#052e16
-    class users,social_accounts,email_verifications,products,product_sources,product_reviews,flavor_observations existing
+    class users,social_accounts,email_verifications,products,product_sources,product_reviews,flavor_observations,scan_histories,user_products existing
     class refresh_sessions extended
-    class refresh_session_families,flavor_models,product_flavors,scan_histories,user_products,posts,comments,post_likes,friend_connections,user_blocks planned
+    class refresh_session_families,flavor_models,product_flavors,posts,comments,post_likes,friend_connections,user_blocks planned
 ```
 
 ## 3. 테이블 상세
@@ -435,7 +435,7 @@ NULL의 `아니오`는 NOT NULL이다. 표의 default와 신규 CHECK/FK는 목�
 
 ### 3.10. `scan_histories`
 
-- 상태: 신규
+- 상태: 구현(`0006_personal_records`). `flavor_model_id`와 그 FK·인덱스는 `flavor_models` 구현 때 추가한다.
 - 용도: 로그인 회원의 스캔 결과 이력
 
 | 컬럼 | SQL 타입 | 키 | NULL | default | 설명 |
@@ -477,7 +477,7 @@ NULL의 `아니오`는 NOT NULL이다. 표의 default와 신규 CHECK/FK는 목�
 
 ### 3.11. `user_products`
 
-- 상태: 신규
+- 상태: 구현(`0006_personal_records`). 마셔 본 목록용 부분 인덱스 `(user_id, tasted_at DESC, product_id) WHERE tasted_at IS NOT NULL`을 추가했다.
 - 용도: 관심 상품과 마셔 본 상품 관계
 
 | 컬럼 | SQL 타입 | 키 | NULL | default | 설명 |
@@ -736,7 +736,7 @@ CHECK가 다른 테이블 행을 검사한다고 가정하지 않는다. 차단�
 | 1 | products·product_sources·검색 view/인덱스 | 소형 fixture 재적재, CSV report, DB 조회 계약·검색 정확도 |
 | 2 | 기존 인증 제약/default, refresh family/복합 FK | 기존 0001 데이터 검사·체인 backfill, 동시 refresh·인증 소비 |
 | 3 | vector 확장, flavor_models·product_flavors | 15축 결측, 모델별 backfill, active 전환·롤백 |
-| 4 | `0003_reviews`: product_reviews·flavor_observations (구현) / scan_histories·user_products (후속) | 회원별 접근, 중복·수치 제약, 삭제 동작, 집계 재계산 |
+| 4 | `0003_reviews`: product_reviews·flavor_observations (구현) / `0006_personal_records`: scan_histories·user_products (구현) | 회원별 접근, 중복·수치 제약, 삭제 동작, 집계 재계산 |
 | 5 | friends/blocks·posts/comments/likes | 자기 요청, 역방향 중복, 차단 경합, 수락·작성 권한 |
 
 빈 DB → head와 기존 인증 데이터 보유 DB → head를 실제 PostgreSQL에서 검증한다. 이미 적용된 `0001_auth`를 덮어쓰지 않으며 현재 사용자·세션을 임의로 삭제해 제약을 맞추지 않는다.
@@ -996,7 +996,7 @@ erDiagram
     classDef existing fill:#eff6ff,stroke:#3b82f6,color:#172554
     classDef extended fill:#fff7ed,stroke:#f59e0b,color:#431407
     classDef planned fill:#ecfdf5,stroke:#10b981,color:#052e16
-    class users,social_accounts,email_verifications,products,product_sources,product_reviews,flavor_observations existing
+    class users,social_accounts,email_verifications,products,product_sources,product_reviews,flavor_observations,scan_histories,user_products existing
     class refresh_sessions extended
-    class refresh_session_families,flavor_models,product_flavors,scan_histories,user_products,posts,comments,post_likes,friend_connections,user_blocks planned
+    class refresh_session_families,flavor_models,product_flavors,posts,comments,post_likes,friend_connections,user_blocks planned
 ```

@@ -4,6 +4,8 @@
   GET  /health           서버·인덱스 상태
   POST /lookup           추출 JSON → 조회 결과
   POST /scan             이미지 업로드(+힌트) → 추출 → 조회 결과
+  POST /scan_base64      base64 이미지 → 추출 → 조회 결과
+  (두 스캔은 로그인 토큰이 있으면 결과를 스캔 이력에 저장하고 scan_id를 함께 돌려준다)
 
 API는 PostgreSQL 상품 저장소를 조회하며 CSV/전체 메모리 인덱스를 로드하지 않는다.
 실행:  uvicorn bottleuniverse.api:app --reload
@@ -15,10 +17,11 @@ import binascii
 from contextlib import asynccontextmanager
 from typing import Any, Optional
 
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from fastapi import Depends, FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from .models import LabelExtraction
 from .products.repository import ProductRepository
@@ -29,6 +32,9 @@ from .flavor import default_flavor_service
 from .auth.router import router as auth_router
 from .reviews.router import router as review_router
 from .recommend.router import router as recommend_router
+from .personal.router import optional_user, router as personal_router, save_scan
+from .auth.models import User
+from .database import get_db
 from .auth.config import get_auth_settings
 from .errors import ERROR_RESPONSES, register_error_handlers
 
@@ -56,6 +62,7 @@ register_error_handlers(app, cors_origins=cors_origins)
 app.include_router(auth_router)
 app.include_router(review_router)
 app.include_router(recommend_router)
+app.include_router(personal_router)
 
 # 프론트(로컬 개발 서버 등)에서 호출 가능하도록 CORS 허용
 app.add_middleware(
@@ -151,6 +158,8 @@ async def scan(
     abv: Optional[float] = Form(default=None),
     cask: Optional[str] = Form(default=None),
     vintage: Optional[str] = Form(default=None),
+    user: Optional[User] = Depends(optional_user),
+    db: Session = Depends(get_db),
 ):
     """라벨 이미지 → (익스트랙터) → 조회 결과.
 
@@ -164,16 +173,17 @@ async def scan(
             "abv": abv, "cask": cask, "vintage": vintage}
     hint = {k: v for k, v in hint.items() if v is not None}
     ex = extractor.extract(image_bytes=img, hint=hint)
-    return {"extraction": ex.__dict__, "result": svc.lookup(ex)}
+    result = svc.lookup(ex)
+    return {"extraction": ex.__dict__, "result": result, "scan_id": save_scan(db, user, ex.__dict__, result)}
 
 
 @app.post("/scan_base64")
-def scan_base64(body: ScanB64In):
+def scan_base64(body: ScanB64In, user: Optional[User] = Depends(optional_user), db: Session = Depends(get_db)):
     """라벨 base64 이미지 → (익스트랙터) → 조회 결과.
 
     /scan 과 동일하지만 multipart 대신 JSON(base64)을 받는다 — RN/Expo는
     카메라 결과를 base64로 들고 있어 이 경로가 프론트에 가장 잘 맞는다.
-    반환 형태는 /scan 과 동일: {extraction, result}.
+    반환 형태는 /scan 과 동일: {extraction, result, scan_id}.
     """
     svc = lookup_service()
     extractor = state["extractor"]
@@ -185,7 +195,8 @@ def scan_base64(body: ScanB64In):
     except (binascii.Error, ValueError):
         img = None
     ex = extractor.extract(image_bytes=img, hint=None)
-    return {"extraction": ex.__dict__, "result": svc.lookup(ex)}
+    result = svc.lookup(ex)
+    return {"extraction": ex.__dict__, "result": result, "scan_id": save_scan(db, user, ex.__dict__, result)}
 
 
 # ── 향미 우주 (리뷰 → 15차원 → 3D 좌표) ─────────────────────────────────
