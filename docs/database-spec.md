@@ -679,9 +679,9 @@ NULL의 `아니오`는 NOT NULL이다. 표의 default와 신규 CHECK/FK는 목�
 VECTOR(15)의 열 순서는 현재 `flavor/axes.py`와 동일하게 고정한다. JSONB scores는 아래 키를 모두 포함하며 미언급 축은 null이다. 버전 간 축 순서를 암묵적으로 섞지 않는다.
 
 ```text
-sweetness, acidity, umami, tannin, body,
-carbonation, alcohol_burn, finish, fruity, floral_herbal,
-nutty_roast, woody_vanilla, spicy, yeasty_earthy, peaty_smoky
+sweet, acidity, umami, tannin, body,
+carbonation, alcohol, finish, fruity, floral_herbal,
+nutty_roasted, oak_vanilla, spicy, yeast_earthy, peat_smoky
 ```
 
 ### 검색 통계

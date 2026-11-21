@@ -82,7 +82,7 @@ DB가 비어 있거나 사용할 수 없으면 `/health`는 `degraded`, 검색·
 
 긴 리뷰는 별도 작업자가 Claude로 분석합니다. API 서버와 같은 `DATABASE_URL`과 Anthropic 자격 증명이 필요합니다. 모델·재시도 설정은 `.env.example`의 `REVIEW_ANALYSIS_*`를 참고하세요. BizRouter 같은 Anthropic 호환 게이트웨이를 쓰려면 `REVIEW_ANALYSIS_BASE_URL`과 `BIZROUTER_API_KEY`를 설정합니다([명세 7절](docs/reviews-flavor-api.md#bizrouter-경유-선택)).
 
-상품 AI 향미 점수 파일은 `python -m bottleuniverse.reviews.import_product_flavor --input data/flavor/manual_product_flavor_v1.json`로 적재합니다([명세 8절](docs/reviews-flavor-api.md#8-상품-ai-향미-점수)).
+리뷰·향미 데이터는 내보낸 데이터셋으로 교체합니다: `python -m bottleuniverse.reviews.import_export --dir <폴더> --dry-run` 후 같은 명령에서 `--dry-run`을 빼고 실행([명세 10절](docs/reviews-flavor-api.md#10-내보낸-데이터셋으로-교체-2026-11-21)). 상품 AI 향미 점수 파일은 `python -m bottleuniverse.reviews.import_product_flavor --input data/flavor/manual_product_flavor_v1.json`로 적재합니다([명세 8절](docs/reviews-flavor-api.md#8-상품-ai-향미-점수)).
 
 ```bash
 python -m bottleuniverse.reviews.worker          # 계속 실행

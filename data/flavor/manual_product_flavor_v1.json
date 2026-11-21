@@ -8,7 +8,7 @@
  "rules": [
   "설명에 근거가 있는 항목만 0~10 정수로 채점하고 원문을 인용한다. 사전 지식으로 채우지 않는다.",
   "강도 표현: big/powerful/full-on/heavily 등 8~9, 단순 언급 5~6, hint/touch/slight 2~3, 없다고 서술 0~1.",
-  "산미는 acidity/tart/crisp/sour처럼 명시된 경우만, 시트러스는 과일향. 캐러멜·토피·바닐라·오크는 woody_vanilla, 커피·코코아·견과·토스트는 nutty_roast.",
+  "산미는 acidity/tart/crisp/sour처럼 명시된 경우만, 시트러스는 과일향. 캐러멜·토피·바닐라·오크는 oak_vanilla, 커피·코코아·견과·토스트는 nutty_roasted.",
   "15개 항목에 쓴맛(홉) 항목이 없으므로 hoppy/bitter만 있는 맥주 설명은 점수로 옮기지 않는다.",
   "사케는 빈도순 태그 10개를 규칙으로 변환: 1~3위 6점, 4~7위 5점, 8~10위 4점, 辛口가 甘味보다 앞서면 단맛 2~3점, 중후함·濃厚 바디 7, 軽快 바디 3, キレ 여운 3."
  ],
@@ -30,7 +30,7 @@
      "evidence": "dried pineapple, and raisin"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 4,
      "evidence": "Brazil nut"
     }
@@ -43,7 +43,7 @@
    "input_hash": "484b2ae17df83fd08e07f97e94e0e74071a76d00d8222fe68ff954093064f322",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 5,
      "evidence": "depths of molasses"
     },
@@ -63,7 +63,7 @@
      "evidence": "rich and heavily fruited"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 5,
      "evidence": "European oak"
     },
@@ -81,7 +81,7 @@
    "input_hash": "33385e8e5af59a959457fda4c0101e3ad913c1107b22947ae8f00d28a1242c2f",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 6,
      "evidence": "sweet, plump, sultana"
     },
@@ -101,7 +101,7 @@
      "evidence": "pear, apple"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 4,
      "evidence": "dry nuttiness"
     }
@@ -114,7 +114,7 @@
    "input_hash": "4d959cb8745db56600a83487db34efac1921d669d07deffc64628af91e064296",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 5,
      "evidence": "sweet dried fruits"
     },
@@ -185,7 +185,7 @@
      "evidence": "sweeter fruit notes"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 5,
      "evidence": "vanilla, caramel, and sweet oak"
     },
@@ -195,7 +195,7 @@
      "evidence": "black pepper"
     },
     {
-     "axis": "peaty_smoky",
+     "axis": "peat_smoky",
      "score": 10,
      "evidence": "uncompromising note of brine-laden peat and iodine"
     }
@@ -208,17 +208,17 @@
    "input_hash": "e61df13d9bf2ae2c85c747d61803753edff78b890162231945991d7562a6555e",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 7,
      "evidence": "begins sweet and creamy"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 5,
      "evidence": "notes of vanilla"
     },
     {
-     "axis": "peaty_smoky",
+     "axis": "peat_smoky",
      "score": 8,
      "evidence": "peat smoke, seaweed, tar, and medicinal notes"
     }
@@ -256,7 +256,7 @@
      "evidence": "full, and peppered"
     },
     {
-     "axis": "peaty_smoky",
+     "axis": "peat_smoky",
      "score": 8,
      "evidence": "rich and peaty malt"
     }
@@ -279,12 +279,12 @@
      "evidence": "citrus fruits"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 5,
      "evidence": "black coffee"
     },
     {
-     "axis": "peaty_smoky",
+     "axis": "peat_smoky",
      "score": 9,
      "evidence": "full-on hot peat"
     }
@@ -302,7 +302,7 @@
      "evidence": "lemongrass"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 3,
      "evidence": "light toffee"
     },
@@ -312,7 +312,7 @@
      "evidence": "powerfully peppery and salty"
     },
     {
-     "axis": "peaty_smoky",
+     "axis": "peat_smoky",
      "score": 6,
      "evidence": "smoke, and damp peat"
     }
@@ -325,7 +325,7 @@
    "input_hash": "314a244ce77d9b77e123ad6ad0f4a84a1e2f3051c62379410b4506f82afa2c57",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 5,
      "evidence": "Sweet and spicy"
     },
@@ -340,12 +340,12 @@
      "evidence": "cranberries and black currants"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 3,
      "evidence": "walnuts"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 4,
      "evidence": "burning wood embers, vanilla"
     },
@@ -355,7 +355,7 @@
      "evidence": "plus black pepper"
     },
     {
-     "axis": "peaty_smoky",
+     "axis": "peat_smoky",
      "score": 6,
      "evidence": "peat smoke is always present"
     }
@@ -368,7 +368,7 @@
    "input_hash": "6769ea22c7643a11cd82e4cf16b6b50368d58253508e394e251a94773ac19977",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 5,
      "evidence": "Smooth and honeyed"
     },
@@ -393,7 +393,7 @@
      "evidence": "some spice"
     },
     {
-     "axis": "peaty_smoky",
+     "axis": "peat_smoky",
      "score": 3,
      "evidence": "slightly peaty finish"
     }
@@ -406,7 +406,7 @@
    "input_hash": "ec2833fb83e6f2df67063b6b13add9dcb86fcf50f7ff36a32df2421d9f90e8e5",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 5,
      "evidence": "Honey, vanilla"
     },
@@ -421,12 +421,12 @@
      "evidence": "citrus fruit"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 4,
      "evidence": "walnuts"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 6,
      "evidence": "lively oak"
     },
@@ -444,7 +444,7 @@
    "input_hash": "b8ae8f6df49bec02af170531fc47ee06d6b384ae9dba382f5c3da99662f7b0d1",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 6,
      "evidence": "honey, vanilla, sweet orange, and caramel"
     },
@@ -459,12 +459,12 @@
      "evidence": "red apples"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 5,
      "evidence": "Hazelnuts dipped in honey"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 5,
      "evidence": "Vanilla and cocoa powder"
     },
@@ -474,7 +474,7 @@
      "evidence": "lightly spiced finish"
     },
     {
-     "axis": "peaty_smoky",
+     "axis": "peat_smoky",
      "score": 1,
      "evidence": "just a hint of smoke"
     }
@@ -487,7 +487,7 @@
    "input_hash": "a8605e754ab244a12f6fc9e8b52fe7c51ef103cdab5088f0f11a27988ba8e3ab",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 7,
      "evidence": "sweet palate"
     },
@@ -507,12 +507,12 @@
      "evidence": "spicy dried fruit and orange notes"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 6,
      "evidence": "milk chocolate, and hazelnuts"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 5,
      "evidence": "caramel, milk chocolate, nutmeg, and oak"
     },
@@ -530,9 +530,9 @@
    "input_hash": "1b2b4a29981f1028381f492dfee86ed9154f46fe8c12d5004a529805de4675cd",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 8,
-     "evidence": "sticky sweetness"
+     "evidence": "sticky sweet"
     },
     {
      "axis": "body",
@@ -550,12 +550,12 @@
      "evidence": "Stewed fruits"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 3,
      "evidence": "milky coffee"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 4,
      "evidence": "port-soaked oak"
     },
@@ -596,7 +596,7 @@
    "input_hash": "f2ca9d5355dbd360fbc9fbbe78008abfca634dc7d906211c0670688b44caa5d4",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 6,
      "evidence": "barley sugar"
     },
@@ -611,12 +611,12 @@
      "evidence": "Tangerines"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 4,
      "evidence": "milky coffee"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 5,
      "evidence": "soft toffee"
     },
@@ -634,7 +634,7 @@
    "input_hash": "52d2266b2f0c5aca737abe9284cc6d4b842430030007ea34827688e4f090cdde",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 5,
      "evidence": "Peaches, honey"
     },
@@ -649,7 +649,7 @@
      "evidence": "floral notes"
     },
     {
-     "axis": "peaty_smoky",
+     "axis": "peat_smoky",
      "score": 6,
      "evidence": "more full-on smoke"
     }
@@ -662,7 +662,7 @@
    "input_hash": "5b7cd7dccb2d2105c2487b1f45c3603d75bee8465a920deb90d7a77ccd3892ce",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 4,
      "evidence": "sweet barley"
     },
@@ -682,7 +682,7 @@
      "evidence": "floral notes"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 4,
      "evidence": "settles into vanilla"
     }
@@ -695,7 +695,7 @@
    "input_hash": "901f50792b7083d9bf68d403daae3dd39c975ae9aa313ce2fd93f9d806aa7e35",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 5,
      "evidence": "honey, and coconut"
     },
@@ -710,7 +710,7 @@
      "evidence": "a long appetizing briny finish"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 6,
      "evidence": "creamy vanilla"
     }
@@ -723,7 +723,7 @@
    "input_hash": "6e54f1829826141368b02648f39667e6ef8072879582cef0bcc86015db5eea0d",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 6,
      "evidence": "honey, and cream"
     },
@@ -738,12 +738,12 @@
      "evidence": "figs, sultanas, orange"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 3,
      "evidence": "plain chocolate"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 4,
      "evidence": "and caramel"
     },
@@ -761,7 +761,7 @@
    "input_hash": "ac6fe52daf69fdf68738086c8b7acb696d7d807fadd66bcc6b0b2169b817f479",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 7,
      "evidence": "drenched with honey and caramel"
     },
@@ -771,7 +771,7 @@
      "evidence": "Full, rich texture and body-almost chewy"
     },
     {
-     "axis": "alcohol_burn",
+     "axis": "alcohol",
      "score": 5,
      "evidence": "warming"
     },
@@ -809,12 +809,12 @@
      "evidence": "sherried fruit"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 4,
      "evidence": "and nuts"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 5,
      "evidence": "burnt caramel, light toffee"
     }
@@ -842,7 +842,7 @@
      "evidence": "raisin, orange marmalade"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 4,
      "evidence": "mixed nuts"
     },
@@ -865,12 +865,12 @@
      "evidence": "berries"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 3,
      "evidence": "and nuts"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 4,
      "evidence": "Vanilla fudge"
     }
@@ -893,7 +893,7 @@
      "evidence": "seashore and grass"
     },
     {
-     "axis": "peaty_smoky",
+     "axis": "peat_smoky",
      "score": 5,
      "evidence": "The peatiness"
     }
@@ -906,7 +906,7 @@
    "input_hash": "882fc2b7ee292ec75630a2f4ef7d614bba3aba98978bb77f6db6eefa6c111130",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 5,
      "evidence": "The palate is sweet"
     },
@@ -931,7 +931,7 @@
      "evidence": "a peppery palate"
     },
     {
-     "axis": "peaty_smoky",
+     "axis": "peat_smoky",
      "score": 6,
      "evidence": "Here is smoke"
     }
@@ -949,7 +949,7 @@
      "evidence": "showing heft"
     },
     {
-     "axis": "alcohol_burn",
+     "axis": "alcohol",
      "score": 5,
      "evidence": "The alcohol, though high, is not obtrusive"
     },
@@ -959,12 +959,12 @@
      "evidence": "orange marmalade"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 4,
      "evidence": "toffeed depth"
     },
     {
-     "axis": "peaty_smoky",
+     "axis": "peat_smoky",
      "score": 1,
      "evidence": "a hint of smoke"
     }
@@ -977,7 +977,7 @@
    "input_hash": "59d490727892a8dc4030586e5d97c868a8208cd9154fe708c59911a96dcf5242",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 7,
      "evidence": "lots of honey"
     },
@@ -992,12 +992,12 @@
      "evidence": "black currant leaf"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 4,
      "evidence": "A chestnut note"
     },
     {
-     "axis": "peaty_smoky",
+     "axis": "peat_smoky",
      "score": 2,
      "evidence": "a hint of smoke lurks"
     }
@@ -1010,9 +1010,9 @@
    "input_hash": "a963e18af379ea57cc51c882ce67caa77a06755a3dcc2bd1bc6d26ca8fb6ec78",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 7,
-     "evidence": "honeyed sweetness"
+     "evidence": "honeyed sweet"
     },
     {
      "axis": "body",
@@ -1030,7 +1030,7 @@
      "evidence": "a light touch of fennel"
     },
     {
-     "axis": "peaty_smoky",
+     "axis": "peat_smoky",
      "score": 0,
      "evidence": "smoky, but the nose"
     }
@@ -1043,7 +1043,7 @@
    "input_hash": "e2ae0cce37bc4912c6eb1d52af80b0a6bff3516259bc33f8e1c74dd820cb59cf",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 4,
      "evidence": "apple syrup"
     },
@@ -1063,7 +1063,7 @@
      "evidence": "spring flowers"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 3,
      "evidence": "toffee"
     }
@@ -1076,7 +1076,7 @@
    "input_hash": "71b4e796233dbe5225fad0b75a90b61aaa01e030b403945955fb0bd26e99a4d9",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 6,
      "evidence": "gentle, sweet, honeycomb nose"
     },
@@ -1109,9 +1109,9 @@
    "input_hash": "92d51660697e0540f411ae2d898892c865d532980693eb4b7285a1c8aad25016",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 7,
-     "evidence": "layers of sweetness"
+     "evidence": "layers of sweet"
     },
     {
      "axis": "body",
@@ -1124,12 +1124,12 @@
      "evidence": "caramel apple, fried banana"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 3,
      "evidence": "nutty/burnt rubber note"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 5,
      "evidence": "vanilla cream"
     }
@@ -1152,7 +1152,7 @@
      "evidence": "overripe Jaffa oranges"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 5,
      "evidence": "coffee grounds"
     },
@@ -1162,7 +1162,7 @@
      "evidence": "white pepper"
     },
     {
-     "axis": "peaty_smoky",
+     "axis": "peat_smoky",
      "score": 1,
      "evidence": "very subtle smokiness"
     }
@@ -1175,7 +1175,7 @@
    "input_hash": "f269972bf7aeba9515bbae63e0c5cd654cc70b8aa516eb8fe9cecb247ccde420",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 3,
      "evidence": "gentle fudge"
     },
@@ -1185,7 +1185,7 @@
      "evidence": "a little sourness to finish"
     },
     {
-     "axis": "alcohol_burn",
+     "axis": "alcohol",
      "score": 2,
      "evidence": "Mild, agreeably smooth"
     },
@@ -1213,17 +1213,17 @@
      "evidence": "mashed banana"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 4,
      "evidence": "whole almond"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 5,
      "evidence": "Toffee, swirling caramel"
     },
     {
-     "axis": "peaty_smoky",
+     "axis": "peat_smoky",
      "score": 3,
      "evidence": "twisting white smoke"
     }
@@ -1236,9 +1236,9 @@
    "input_hash": "fc7f7202be1a0afc67f7ab990a5ea9b6074e1200aca66ed87fed3c8d2ddb9594",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 5,
-     "evidence": "banoffee pie sweetness"
+     "evidence": "banoffee pie sweet"
     },
     {
      "axis": "finish",
@@ -1251,7 +1251,7 @@
      "evidence": "bountiful fruits of ripe peach"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 5,
      "evidence": "seeds scraped from vanilla beans"
     },
@@ -1261,7 +1261,7 @@
      "evidence": "peppercorn, coriander seeds, and star anise"
     },
     {
-     "axis": "peaty_smoky",
+     "axis": "peat_smoky",
      "score": 6,
      "evidence": "pervasive smoke"
     }
@@ -1274,7 +1274,7 @@
    "input_hash": "a45eeb5f43093a4223eda4931db363efecfaead4c7092e626110353021f74146",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 5,
      "evidence": "Dry and sweet"
     },
@@ -1289,12 +1289,12 @@
      "evidence": "fresh cut flowers"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 4,
      "evidence": "cocoa, hazelnut"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 4,
      "evidence": "vanilla sponge"
     },
@@ -1304,7 +1304,7 @@
      "evidence": "gentle spices"
     },
     {
-     "axis": "peaty_smoky",
+     "axis": "peat_smoky",
      "score": 1,
      "evidence": "a waft of smoke"
     }
@@ -1317,7 +1317,7 @@
    "input_hash": "9d79fdb2efd65dbddf6a7895fdc85cb3227cdf6f7fa327f855f422471b368080",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 5,
      "evidence": "Sweet barley"
     },
@@ -1332,7 +1332,7 @@
      "evidence": "concentrated orange"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 3,
      "evidence": "light caramel"
     },
@@ -1342,7 +1342,7 @@
      "evidence": "a low rumble of spice"
     },
     {
-     "axis": "peaty_smoky",
+     "axis": "peat_smoky",
      "score": 2,
      "evidence": "a lick of bonfire smoke"
     }
@@ -1355,7 +1355,7 @@
    "input_hash": "af98a223121850605b2f32b71b0e24df6b5d64bfb68819dad259eaafe099e7d8",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 4,
      "evidence": "butterscotch"
     },
@@ -1370,12 +1370,12 @@
      "evidence": "fresh green apples"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 5,
      "evidence": "Brazil nut, chocolate"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 5,
      "evidence": "toasted oak"
     },
@@ -1411,12 +1411,12 @@
    "input_hash": "457bd9f338a4ce1b103840782e250c6d802362fff06cacc86e00f5804a0b51e8",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 5,
-     "evidence": "warm sweetness"
+     "evidence": "warm sweet"
     },
     {
-     "axis": "alcohol_burn",
+     "axis": "alcohol",
      "score": 4,
      "evidence": "could have done with a touch less"
     }
@@ -1429,7 +1429,7 @@
    "input_hash": "71c4259d4d2fa04e6ab0d4601fa7048cd401294a43579d3be6f5b06dd5fbb6e7",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 4,
      "evidence": "just sweet enough"
     },
@@ -1439,7 +1439,7 @@
      "evidence": "a sweet terpentine"
     },
     {
-     "axis": "peaty_smoky",
+     "axis": "peat_smoky",
      "score": 4,
      "evidence": "just peaty enough"
     }
@@ -1452,7 +1452,7 @@
    "input_hash": "96b8e3ba6537e7afb53e6dc41429efaceabc8ab9216f5f732a3728d9f8e8f2da",
    "flavors": [
     {
-     "axis": "peaty_smoky",
+     "axis": "peat_smoky",
      "score": 0,
      "evidence": "there is no smokiness"
     }
@@ -1470,7 +1470,7 @@
      "evidence": "apple"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 6,
      "evidence": "vanilla, caramel"
     },
@@ -1488,12 +1488,12 @@
    "input_hash": "d8e5ed72dd1fa1626e73a06faaf243714b96c83ff9d60d6d6aee4a976260412c",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 4,
      "evidence": "butterscotch"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 6,
      "evidence": "caramel"
     },
@@ -1511,7 +1511,7 @@
    "input_hash": "6cc436c282b3641f3001bfac1e8543b0a45ec0fb2127303fcb2958585f4e2304",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 4,
      "evidence": "sweet"
     },
@@ -1521,7 +1521,7 @@
      "evidence": "orange, citrus"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 4,
      "evidence": "chocolate"
     },
@@ -1539,12 +1539,12 @@
    "input_hash": "190a3cde1e488e35a027cdadc90ea9a9a1c86260fb1c2e3aa6a73110b3790b3f",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 4,
      "evidence": "honey"
     },
     {
-     "axis": "alcohol_burn",
+     "axis": "alcohol",
      "score": 2,
      "evidence": "light, mild"
     },
@@ -1554,7 +1554,7 @@
      "evidence": "banana, fruity"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 4,
      "evidence": "vanilla"
     },
@@ -1572,7 +1572,7 @@
    "input_hash": "2e87376651e59c5bb42eac04a75d36eb0d676f570b3be04f0f9bd513ad96cdc7",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 4,
      "evidence": "honey"
     },
@@ -1582,12 +1582,12 @@
      "evidence": "fruity"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 5,
      "evidence": "coffee"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 5,
      "evidence": "butterscotch, vanilla"
     },
@@ -1615,12 +1615,12 @@
      "evidence": "the fruit, so rich and powerful"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 4,
      "evidence": "Dark chocolate"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 6,
      "evidence": "layers of wood"
     }
@@ -1771,7 +1771,7 @@
    "input_hash": "3569b693e0b13d1fa060d0014b37c38e8431df03826fd2cd330c895d082b749f",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 3,
      "evidence": "This isn't sweet, but just so wonderfully rich"
     },
@@ -1786,7 +1786,7 @@
      "evidence": "Apricot"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 3,
      "evidence": "marzipan"
     },
@@ -1804,9 +1804,9 @@
    "input_hash": "29f44d7d395b3504f44de4d833825574d76fdf3031be08eabcf4951b0569b982",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 3,
-     "evidence": "crunchy vanilla granola sweetness"
+     "evidence": "crunchy vanilla granola sweet"
     },
     {
      "axis": "tannin",
@@ -1819,7 +1819,7 @@
      "evidence": "plenty of forward cherries and black raspberries"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 6,
      "evidence": "rich notes of spiced oak"
     }
@@ -1842,7 +1842,7 @@
      "evidence": "Huge fruit"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 9,
      "evidence": "huge oak"
     }
@@ -1888,7 +1888,7 @@
      "evidence": "white flowers"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 3,
      "evidence": "almonds"
     },
@@ -1926,7 +1926,7 @@
      "evidence": "chopped herb"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 3,
      "evidence": "cedar"
     },
@@ -1959,12 +1959,12 @@
      "evidence": "succulent black cherry"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 4,
      "evidence": "mocha"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 3,
      "evidence": "cedar aromas"
     },
@@ -2002,7 +2002,7 @@
      "evidence": "crushed blue flowers"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 3,
      "evidence": "mocha"
     },
@@ -2063,7 +2063,7 @@
      "evidence": "the creamy mousse"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 6,
      "evidence": "gloriously ripe and toasty"
     }
@@ -2150,7 +2150,7 @@
      "evidence": "orange and grapefruit range"
     },
     {
-     "axis": "yeasty_earthy",
+     "axis": "yeast_earthy",
      "score": 7,
      "evidence": "quite leesy"
     }
@@ -2173,12 +2173,12 @@
      "evidence": "ripe with apples"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 3,
      "evidence": "hinting at almonds"
     },
     {
-     "axis": "yeasty_earthy",
+     "axis": "yeast_earthy",
      "score": 4,
      "evidence": "a yeasty character"
     }
@@ -2201,7 +2201,7 @@
      "evidence": "a trace of peach"
     },
     {
-     "axis": "yeasty_earthy",
+     "axis": "yeast_earthy",
      "score": 7,
      "evidence": "toast, bread dough and yeast"
     }
@@ -2219,7 +2219,7 @@
      "evidence": "drying tannins"
     },
     {
-     "axis": "alcohol_burn",
+     "axis": "alcohol",
      "score": 5,
      "evidence": "some alcoholic warmth"
     },
@@ -2265,7 +2265,7 @@
      "evidence": "ripped black cherry, berry"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 5,
      "evidence": "coffee and mocha"
     }
@@ -2326,7 +2326,7 @@
      "evidence": "olive, herb"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 3,
      "evidence": "mild barrel-influenced chocolate"
     }
@@ -2354,7 +2354,7 @@
      "evidence": "herbal components"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 4,
      "evidence": "leather and oak"
     }
@@ -2400,12 +2400,12 @@
      "evidence": "tobacco and herbs"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 5,
      "evidence": "as well as oak"
     },
     {
-     "axis": "yeasty_earthy",
+     "axis": "yeast_earthy",
      "score": 4,
      "evidence": "an earthiness"
     }
@@ -2433,7 +2433,7 @@
      "evidence": "Juicy in crisp"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 3,
      "evidence": "cedar"
     }
@@ -2461,7 +2461,7 @@
      "evidence": "violets"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 5,
      "evidence": "smoke and vanilla from oak aging"
     }
@@ -2484,7 +2484,7 @@
      "evidence": "crisp green apple, lemon-lime"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 4,
      "evidence": "toasted oak"
     }
@@ -2522,7 +2522,7 @@
      "evidence": "mint and cedar aromas"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 4,
      "evidence": "and coffee"
     }
@@ -2535,7 +2535,7 @@
    "input_hash": "7c97f4a16207f1f93afbe50c718f92326bf403ec788ef6e9b89022f61c4e1314",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 4,
      "evidence": "a little on the sweet side"
     },
@@ -2576,7 +2576,7 @@
    "input_hash": "64aa6705ba7e2b37cdeda6fc5b328c306b0b1b8dc9f3365059646ead31f51ff9",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 1,
      "evidence": "spry, dry Riesling"
     },
@@ -2599,7 +2599,7 @@
    "input_hash": "54700f806e221c2f7f96623c0c82d323c842de5012f11aa38ae9ea9de15c2685",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 1,
      "evidence": "The dry palate"
     },
@@ -2673,7 +2673,7 @@
    "input_hash": "e3230b30f60ffb0563ec452641f57defcc587abb467fc757544fba4ee90a9cfd",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 8,
      "evidence": "Deliciously sweet and perfumed"
     },
@@ -2701,7 +2701,7 @@
    "input_hash": "9b1f9ef8e74e00e447bad4eced9d8bb06eee722eb6671a705fc690f86ee73350",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 1,
      "evidence": "The wine is dry"
     },
@@ -2747,7 +2747,7 @@
    "input_hash": "bdaac1a7e90e26a82a3fdb2ef0a26784454d67d5f3a64f69e052b7e02182f96e",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 4,
      "evidence": "slightly sweet"
     },
@@ -2762,7 +2762,7 @@
      "evidence": "Earl Grey tea"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 3,
      "evidence": "vanilla and rum aromas"
     },
@@ -2803,7 +2803,7 @@
      "evidence": "Tart red cherries"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 2,
      "evidence": "a dollop of vanilla"
     },
@@ -2813,7 +2813,7 @@
      "evidence": "nutmeg, pepper"
     },
     {
-     "axis": "yeasty_earthy",
+     "axis": "yeast_earthy",
      "score": 3,
      "evidence": "turned earth"
     }
@@ -2836,7 +2836,7 @@
      "evidence": "green apples and nectarines"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 4,
      "evidence": "half new oak"
     }
@@ -2890,7 +2890,7 @@
    "input_hash": "2ea226f99cd1c6506d3713b1b5762113056b3fb10ac675c74cb3849f34cc7224",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 4,
      "evidence": "bitter and sweet"
     },
@@ -2905,7 +2905,7 @@
      "evidence": "subtle fermentation fruitiness"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 6,
      "evidence": "A roast character"
     }
@@ -2945,7 +2945,7 @@
    "input_hash": "e3bc43cdbb9fe2452068b2e63a0d223f7e1cbb51ceb65e9fdbac88da2616609f",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 1,
      "evidence": "highly attenuated"
     },
@@ -2960,7 +2960,7 @@
      "evidence": "highly carbonated pilsner"
     },
     {
-     "axis": "alcohol_burn",
+     "axis": "alcohol",
      "score": 3,
      "evidence": "relatively high alcohol content"
     },
@@ -3010,12 +3010,12 @@
    "input_hash": "59de5f36ae0974080acc8bc27972b72dc44ab863b72cbae9c453ad1f00bc6997",
    "flavors": [
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 3,
      "evidence": "roasted notes from dark malts"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 3,
      "evidence": "subtle caramel"
     }
@@ -3056,7 +3056,7 @@
    "input_hash": "b04be4c72233411b28ed51f31ac40e56405988358671ebc080aa9ccb6aaf4fdb",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 5,
      "evidence": "brown sugar"
     },
@@ -3079,12 +3079,12 @@
    "input_hash": "59f4516dbcf1a21b71b58eff76e0e0beb7a869234e9e1a63eea8893c61d57f42",
    "flavors": [
     {
-     "axis": "alcohol_burn",
+     "axis": "alcohol",
      "score": 5,
      "evidence": "warming finish"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 4,
      "evidence": "and caramel"
     },
@@ -3112,7 +3112,7 @@
      "evidence": "fruity esters reminiscent of ripe banana"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 3,
      "evidence": "touches of caramel"
     }
@@ -3158,7 +3158,7 @@
      "evidence": "smells of cloves"
     },
     {
-     "axis": "yeasty_earthy",
+     "axis": "yeast_earthy",
      "score": 6,
      "evidence": "smooth yeast taste"
     }
@@ -3171,9 +3171,9 @@
    "input_hash": "ec594e77a48ffc8897fbeb7a2a1061f0f9e8dacc8ff9c136604637f0a5b63c61",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 2,
-     "evidence": "a hint of sweetness"
+     "evidence": "a hint of sweet"
     }
    ]
   },
@@ -3189,17 +3189,17 @@
      "evidence": "full-bodied flavor"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 5,
      "evidence": "delicate roasting aromas"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 3,
      "evidence": "hints of caramel"
     },
     {
-     "axis": "yeasty_earthy",
+     "axis": "yeast_earthy",
      "score": 4,
      "evidence": "fresh bread"
     }
@@ -3249,7 +3249,7 @@
      "evidence": "floral hop aroma"
     },
     {
-     "axis": "woody_vanilla",
+     "axis": "oak_vanilla",
      "score": 3,
      "evidence": "Caramel malts show in the finish"
     }
@@ -3323,7 +3323,7 @@
      "evidence": "fine and regular effervesce"
     },
     {
-     "axis": "alcohol_burn",
+     "axis": "alcohol",
      "score": 8,
      "evidence": "the sound shot of alcohol is igniting the mouth"
     },
@@ -3371,7 +3371,7 @@
    "input_hash": "a175b4da982522ff8a046d9b740bddcc2a4c85645154ed341cf64de8e092c47d",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 4,
      "evidence": "sweet raisin"
     },
@@ -3391,7 +3391,7 @@
      "evidence": "piney herbs"
     },
     {
-     "axis": "yeasty_earthy",
+     "axis": "yeast_earthy",
      "score": 3,
      "evidence": "biscuit"
     }
@@ -3431,7 +3431,7 @@
    "input_hash": "f9b008f934fb6b5ffa628493c19afda9a1a886c9888fa4691c0426c7c375e0fa",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 3,
      "evidence": "honey-ish aroma"
     },
@@ -3456,7 +3456,7 @@
      "evidence": "tastes a little spicy"
     },
     {
-     "axis": "yeasty_earthy",
+     "axis": "yeast_earthy",
      "score": 4,
      "evidence": "precious earthy quality"
     }
@@ -3540,7 +3540,7 @@
    "input_hash": "b772afde102812261a86389a5d96aaf97bdbd8bd925d1e4c21ebeb38c305b0f1",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 4,
      "evidence": "balanced sweet-bitter"
     },
@@ -3584,7 +3584,7 @@
      "evidence": "medium-bodied"
     },
     {
-     "axis": "nutty_roast",
+     "axis": "nutty_roasted",
      "score": 5,
      "evidence": "toffee & coffee undertones"
     }
@@ -3602,7 +3602,7 @@
      "evidence": "a rich, intense brew"
     },
     {
-     "axis": "alcohol_burn",
+     "axis": "alcohol",
      "score": 5,
      "evidence": "a warming finish"
     }
@@ -3668,7 +3668,7 @@
    "input_hash": "b3a7d8109729930984d3d5e8776fd9942028acd74f81a6a7ba9137a22f8f91d9",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 6,
      "evidence": "甘味"
     },
@@ -3701,7 +3701,7 @@
    "input_hash": "900ee31f8d69e0027f7910113521a028b77938ec169000ed0c6d7c211dcd24df",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 2,
      "evidence": "辛口"
     },
@@ -3739,7 +3739,7 @@
    "input_hash": "2c41c33b7cf987acc322c8af8c8f967ef104ec3e6ffd8d81fca500afc76bd8f8",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 2,
      "evidence": "辛口"
     },
@@ -3767,7 +3767,7 @@
    "input_hash": "b789d6bb9825a0165ce504a3db3a8db83fd811635ac662c2e274994bd67d8a03",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 6,
      "evidence": "甘味"
     },
@@ -3805,7 +3805,7 @@
    "input_hash": "06991e61499f3d73e593d27582d727f2cd48eb728280b8f5796d75d4c0d79423",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 3,
      "evidence": "辛口"
     },
@@ -3833,7 +3833,7 @@
    "input_hash": "82a7818c7ac9bf3d786cb9bd1f47b732880b5f4d19ca4e3e06c1d0c0edd0cd15",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 2,
      "evidence": "辛口"
     },
@@ -3861,7 +3861,7 @@
    "input_hash": "fef23508dbb68fe0fe201ee5833c0f2114164f5dcab93add1fcbbbb9625b9411",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 6,
      "evidence": "甘味"
     },
@@ -3884,7 +3884,7 @@
    "input_hash": "b87bdb4e3b37186dba7283f0888dd0b3cd2710319dd623d0df1d906f830998c6",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 6,
      "evidence": "甘味"
     },
@@ -3912,7 +3912,7 @@
    "input_hash": "d44427627bef977fdfcb795c5ac789433aac528282158376947635ab9885e9d8",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 5,
      "evidence": "甘味"
     },
@@ -3940,7 +3940,7 @@
    "input_hash": "a5d64cd6933438165293fa2a238f05bc87b022cca47b18b7de29c15805045976",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 6,
      "evidence": "甘味"
     },
@@ -3968,7 +3968,7 @@
    "input_hash": "90b9891a55f2f526b2d2d411e23516945fafff67c934b321034453217bb7774c",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 6,
      "evidence": "甘味"
     },
@@ -4006,7 +4006,7 @@
    "input_hash": "708b073df7a3c9d3f09767367af39ef33fa0d5fe4c9d655ea83571a1cbd71c9d",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 6,
      "evidence": "甘味"
     },
@@ -4039,7 +4039,7 @@
    "input_hash": "08a510e2288699a0c034df3d6114eb0e1a1a32d87dc7c799c01e06bf44aeada3",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 3,
      "evidence": "辛口"
     },
@@ -4067,7 +4067,7 @@
    "input_hash": "4f506e3b2f6b256210bc2b40fa8847c8e640dd9ebcfff696652f988ab19525a5",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 2,
      "evidence": "辛口"
     },
@@ -4100,7 +4100,7 @@
    "input_hash": "85be9a6a99a2ed4bced3d556f030c5f211c04c45ac90fd46feeff83132af908f",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 4,
      "evidence": "甘味"
     },
@@ -4133,7 +4133,7 @@
    "input_hash": "d93fc7a6778c179ba2069761dfae2b2d2c42cdbfa1ddd78ff5656cb265806dd6",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 5,
      "evidence": "甘味"
     },
@@ -4171,7 +4171,7 @@
    "input_hash": "5edec01877aefdfce09936e1ba59119752e91124839bc6dcebf05cd7877f07cb",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 6,
      "evidence": "甘味"
     },
@@ -4204,7 +4204,7 @@
    "input_hash": "a6f2035ffb964740f104ea790fa67f31e45121a367ae990176d4991dc08d6c55",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 5,
      "evidence": "甘味"
     },
@@ -4242,7 +4242,7 @@
    "input_hash": "10207923bc8d54cbf96550adc2203de59874b7b81e7557d9e20503301543cc91",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 5,
      "evidence": "甘味"
     },
@@ -4270,7 +4270,7 @@
    "input_hash": "fed80ab6b0976bc0b40b6eded41098fc7c9d1ef39938bf3e49cf7cc28475cb1c",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 3,
      "evidence": "辛口"
     },
@@ -4298,7 +4298,7 @@
    "input_hash": "ddfe4b3634cdbd3bb3683319124f54e6f770e7d984e3b00ab32e7fcd230f53be",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 2,
      "evidence": "辛口"
     },
@@ -4331,7 +4331,7 @@
    "input_hash": "364e524541b9ea0a7475bbb3df36f293f6a225a1e7410c9d085f3b86df0296cc",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 2,
      "evidence": "辛口"
     },
@@ -4359,7 +4359,7 @@
    "input_hash": "bd59ec0cc28c7e2e6131a1dbcb6bdd6c584e018be82dbf0a87bef7e2c7129845",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 2,
      "evidence": "辛口"
     },
@@ -4392,7 +4392,7 @@
    "input_hash": "70d7b25f6a490ca028ebb8be5cbd76ad4980d2a2547a42d1e7c33bbeb034007d",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 2,
      "evidence": "辛口"
     },
@@ -4430,7 +4430,7 @@
    "input_hash": "f20f802163de6c5b5aa881785a6d7b6f837cffcc0bb1f1f5340724872b842aaa",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 2,
      "evidence": "辛口"
     },
@@ -4468,7 +4468,7 @@
    "input_hash": "1ad20540e18cb4cf19715dee7ffede47c6dcf13b94e8f23837a82aa77a05d31f",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 2,
      "evidence": "辛口"
     },
@@ -4506,7 +4506,7 @@
    "input_hash": "0e4cbd26f889ec7f76d03bf801422f7191186c58ec7ddb1be33a84d04856663f",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 2,
      "evidence": "辛口"
     },
@@ -4539,7 +4539,7 @@
    "input_hash": "6ea3423da2d4c83a33fd8f3733c105dde5833d88a7d633b71f7ce2fc025bf256",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 6,
      "evidence": "甘味"
     },
@@ -4572,7 +4572,7 @@
    "input_hash": "b3def9fb6e3c480fc812ccd21d7bbb6fc166086e434d44cc9c608552d4548096",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 4,
      "evidence": "甘味"
     },
@@ -4610,7 +4610,7 @@
    "input_hash": "fbb442795b42235d9a0605631f8753066fe339809f670aa6d113f7c89b0d611c",
    "flavors": [
     {
-     "axis": "sweetness",
+     "axis": "sweet",
      "score": 5,
      "evidence": "甘味"
     },

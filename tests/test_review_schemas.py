@@ -9,13 +9,13 @@ adapter = TypeAdapter(ReviewIn)
 
 
 def test_short_review_keeps_zero_and_null_distinct():
-    review = adapter.validate_python({"type": "short", "scores": {"sweetness": 0, "acidity": None}})
+    review = adapter.validate_python({"type": "short", "scores": {"sweet": 0, "acidity": None}})
     assert isinstance(review, ShortReviewIn)
     scores = review.scores.as_dict()
-    assert list(scores) == AXES and scores["sweetness"] == 0 and scores["acidity"] is None and scores["body"] is None
+    assert list(scores) == AXES and scores["sweet"] == 0 and scores["acidity"] is None and scores["body"] is None
 
 
-@pytest.mark.parametrize("scores", [{}, {"sweetness": None}, {"sweetness": 10.0}, {"sweetness": False}, {"nope": 1}])
+@pytest.mark.parametrize("scores", [{}, {"sweet": None}, {"sweet": 10.0}, {"sweet": False}, {"nope": 1}])
 def test_short_review_requires_a_real_integer_score(scores):
     with pytest.raises(ValidationError):
         adapter.validate_python({"type": "short", "scores": scores})
@@ -28,9 +28,9 @@ def test_long_review_body_is_trimmed():
 
 def test_aggregate_average_is_sum_over_count():
     zeros = {axis: 0 for axis in AXES}
-    aggregate = FlavorAggregate(sums={**zeros, "sweetness": 21}, counts={**zeros, "sweetness": 3},
+    aggregate = FlavorAggregate(sums={**zeros, "sweet": 21}, counts={**zeros, "sweet": 3},
                                 user_review_count=2, ai_evaluation_count=1, review_count=2)
-    assert aggregate.average("sweetness") == 7.0 and aggregate.average("acidity") is None
+    assert aggregate.average("sweet") == 7.0 and aggregate.average("acidity") is None
 
 
 def test_malformed_cursor_is_rejected():

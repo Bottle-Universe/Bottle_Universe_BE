@@ -2,7 +2,7 @@
 
 - 작성일: 2026-11-06 · 갱신: 2026-11-07 · migration `0003_reviews`, `0004_review_analysis_queue`
 - 범위: 리뷰 작성·수정·삭제·목록·내 리뷰, 짧은 리뷰(슬라이더) 점수, 항목별 향미 집계, 긴 리뷰 LLM 분석 작업자·재시도 API.
-- 이후 추가: 상품 AI 점수(8절), 상품 기반 추천 API(9절). 남은 작업은 [후속 단계](#10-후속-단계).
+- 이후 추가: 상품 AI 점수(8절), 상품 기반 추천 API(9절). 남은 작업은 [후속 단계](#11-후속-단계). 데이터셋 교체는 [10절](#10-내보낸-데이터셋으로-교체-2026-11-21).
 - 이 문서가 과거 문서의 리뷰 별점(0.5~5.0)·만족도 제안을 대체한다. 별점·만족도는 수집하지 않는다.
 
 ## 1. 확정 정책
@@ -45,22 +45,22 @@
 
 ### 리뷰 부족·AI 포함 표시
 
-- `user_review_count`: 향미 점수가 반영된 서로 다른 사용자 리뷰 수. AI 평가는 세지 않는다. 분석 대기 중인 긴 리뷰도 세지 않는다.
+- `user_review_count`: 향미 점수가 반영된 사용자 리뷰 수. 앱 리뷰(짧은·긴 리뷰)와 외부 사이트에서 가져온 사용자 리뷰(`external_review`)를 센다. 상품 AI 평가(평론가 노트 포함)는 세지 않는다. 분석 대기 중인 긴 리뷰도 세지 않는다.
 - `insufficient_reviews`: `user_review_count < FLAVOR_MIN_USER_REVIEWS`(기본 3).
 - `includes_ai`: 상품 AI 평가가 하나 이상 반영됐는지.
 - 기준값 3은 초기값이다. 환경변수 `FLAVOR_MIN_USER_REVIEWS`, 추천용 `RECOMMEND_MIN_COMMON_AXES`(기본 3)로 조정한다.
 
 ## 2. 향미 항목
 
-`bottleuniverse/flavor/axes.py`의 15개 항목과 순서를 그대로 쓴다.
+`bottleuniverse/flavor/axes.py`의 15개 항목과 순서를 쓴다. 2026-11-21 `0005_export_dataset`에서 항목 이름을 내보낸 데이터셋 기준으로 바꿨다(`sweetness→sweet`, `alcohol_burn→alcohol`, `nutty_roast→nutty_roasted`, `woody_vanilla→oak_vanilla`, `yeasty_earthy→yeast_earthy`, `peaty_smoky→peat_smoky`). 순서는 같다. API의 `axis`·`scores` 키도 새 이름을 쓴다.
 
 | 키 | 라벨 | 키 | 라벨 | 키 | 라벨 |
 |---|---|---|---|---|---|
-| `sweetness` | 단맛 | `carbonation` | 탄산 | `nutty_roast` | 견과·로스팅 |
-| `acidity` | 산미 | `alcohol_burn` | 알코올 감 | `woody_vanilla` | 오크·바닐라 |
+| `sweet` | 단맛 | `carbonation` | 탄산 | `nutty_roasted` | 견과·로스팅 |
+| `acidity` | 산미 | `alcohol` | 알코올 감 | `oak_vanilla` | 오크·바닐라 |
 | `umami` | 감칠맛 | `finish` | 피니시(여운) | `spicy` | 스파이시 |
-| `tannin` | 탄닌 | `fruity` | 과일향 | `yeasty_earthy` | 효모·흙내음 |
-| `body` | 바디 | `floral_herbal` | 꽃·허브향 | `peaty_smoky` | 피트·스모키 |
+| `tannin` | 탄닌 | `fruity` | 과일향 | `yeast_earthy` | 효모·흙내음 |
+| `body` | 바디 | `floral_herbal` | 꽃·허브향 | `peat_smoky` | 피트·스모키 |
 
 `axes.py`의 `BASELINES`(주종별 전형값으로 결측 채우기)는 임베딩·3D 좌표용이다. 집계·추천 계산에서는 결측을 채우지 않는다.
 
@@ -98,7 +98,7 @@
 | `source_type` | VARCHAR(20) | 아니오 | `short_review` / `long_review_llm` / `product_ai` |
 | `review_id` | UUID | 예 | 리뷰 기반 평가의 리뷰. `(review_id, product_id)` → `product_reviews(id, product_id)` CASCADE |
 | `source_key` | TEXT | 예 | 상품 AI 평가의 식별자(예: `description`) |
-| `sweetness` … `peaty_smoky` | SMALLINT ×15 | 예 | 0~10. NULL = 평가 안 함 |
+| `sweet` … `peat_smoky` | SMALLINT ×15 | 예 | 0~10. NULL = 평가 안 함 |
 | `review_content_version` | INTEGER | 예 | 긴 리뷰 분석 시점의 `content_version` |
 | `model_name`, `prompt_version` | TEXT | 예 | LLM 출처(`long_review_llm`, `product_ai`)는 필수 |
 | `input_hash` | VARCHAR(64) | 예 | 분석 입력의 SHA-256 |
@@ -140,7 +140,7 @@
 ### 요청
 
 ```json
-{"type": "short", "scores": {"sweetness": 7, "peaty_smoky": 0}}
+{"type": "short", "scores": {"sweet": 7, "peat_smoky": 0}}
 ```
 
 ```json
@@ -159,7 +159,7 @@
   "product_id": "p01",
   "type": "short",
   "body": null,
-  "scores": {"sweetness": 7, "acidity": null, "…": null, "peaty_smoky": 0},
+  "scores": {"sweet": 7, "acidity": null, "…": null, "peat_smoky": 0},
   "analysis": {"status": "not_required", "attempts": 0, "error_code": null, "analyzed_at": null},
   "author": {"nickname": "BottleExplorer"},
   "product": null,
@@ -178,7 +178,7 @@
 {
   "product_id": "p01",
   "axes": [
-    {"axis": "sweetness", "label": "단맛", "average": 7.0, "count": 3},
+    {"axis": "sweet", "label": "단맛", "average": 7.0, "count": 3},
     {"axis": "tannin", "label": "탄닌", "average": null, "count": 0}
   ],
   "review_count": 2,
@@ -334,7 +334,7 @@ python -m bottleuniverse.reviews.worker --once     # 지금 쌓인 것만 처리
 채점 규칙(파일의 `rules`에도 기록):
 
 - 강도 표현: big/powerful/full-on/heavily 8~9, 단순 언급 5~6, hint/touch/slight 2~3, 없다고 서술 0~1.
-- 산미는 acidity/tart/crisp/sour처럼 명시된 경우만. 캐러멜·토피·바닐라·오크는 `woody_vanilla`, 커피·코코아·견과·토스트는 `nutty_roast`.
+- 산미는 acidity/tart/crisp/sour처럼 명시된 경우만. 캐러멜·토피·바닐라·오크는 `oak_vanilla`, 커피·코코아·견과·토스트는 `nutty_roasted`.
 - 사케 설명은 빈도순 맛 태그 10개라 규칙으로 변환했다: 1~3위 6점, 4~7위 5점, 8~10위 4점, `辛口`가 `甘味`보다 앞서면 단맛 2~3점, `중후함`·`濃厚` 바디 7, `軽快` 바디 3, `キレ` 여운 3.
 - 일본 위스키 4개는 테이스팅 노트가 아니라 사용자 후기라 근거 있는 항목이 적다.
 
@@ -396,7 +396,7 @@ python -m bottleuniverse.reviews.import_product_flavor --input data/flavor/manua
       "includes_ai": true,
       "cross_category": false,
       "reasons": [{"axis": "fruity", "label": "과일향", "base": 3.0, "candidate": 3.0},
-                  {"axis": "peaty_smoky", "label": "피트·스모키", "base": 10.0, "candidate": 9.0}],
+                  {"axis": "peat_smoky", "label": "피트·스모키", "base": 10.0, "candidate": 9.0}],
       "reason_text": "과일향, 피트·스모키, 피니시(여운) 점수가 비슷해요"
     }
   ],
@@ -424,7 +424,71 @@ python -m bottleuniverse.reviews.import_product_flavor --input data/flavor/manua
 - 주종별 항목 가중치(예: 맥주의 탄산, 와인의 탄닌)는 아직 없다. 실제 리뷰 데이터로 검증 후 추가한다.
 - 성능: 매 요청마다 전체 평가 행을 집계하고 Python으로 비교한다. 합성 16.8만 개 프로필에서 엔진 계산만 약 100ms. 평가된 상품이 크게 늘면 프로필 캐시(평가 변경 시 갱신)나 사전 계산을 도입한다.
 
-## 10. 후속 단계
+## 10. 내보낸 데이터셋으로 교체 (2026-11-21)
+
+리뷰·주종 데이터를 내보낸 데이터셋(`products.csv`, `reviews.csv`, `review_scores.csv`, `product_flavor.csv`) 기준으로 바꿨다. migration `0005_export_dataset`, 적재 도구 `python -m bottleuniverse.reviews.import_export`.
+
+### 데이터셋
+
+| 파일 | 행 | 내용 |
+|---|---|---|
+| `products.csv` | 2,809 | 위스키 1,462 · 와인 1,347. 2,707개는 기존 상품과 같은 ID·이름, 102개(`ws_…`, Vivino)는 새 상품 |
+| `reviews.csv` | 4,701 | 리뷰 원문(영어). `expert_review` 2,567 · `user_review` 2,134 |
+| `review_scores.csv` | 4,701 | 리뷰별 15개 점수, `claude-haiku-5-5` / `v3`. 36개는 점수 없음 |
+| `product_flavor.csv` | 2,809 | 상품별 평균·평가 수. 계산 결과라 저장하지 않고 적재 때 대조만 한다 |
+
+### 결정과 반영
+
+| 결정 | 반영 |
+|---|---|
+| 파일에 없는 상품 | 삭제하지 않고 `is_active=false`. 맥주·사케 전부와 위스키·와인 나머지 165,554개. 나중에 점수를 붙여 다시 활성화 |
+| 외부 사용자 리뷰 | `external_review` 출처로 집계(가중치 1)하고 `user_review_count`에 센다 |
+| 평론가 노트(`expert_review`) | 상품 설명 성격이라 `product_ai`로 넣고 리뷰 수에 세지 않는다. `source_key`는 리뷰 ID |
+| 향미 항목 이름 | 파일 기준 이름으로 변경(2절) |
+| 기존 향미 데이터 | 비우고 파일 기준으로 다시 채움. 직접 채점 파일은 비교 기준으로 저장소에만 남김 |
+| 상품 컬럼 | `name_orig`, `style_orig`, `vintage`, `wine_key`, `abv_estimated`, `image_url`, `image_source` 추가. 한글 스타일은 기존 `variety`, 상품명은 정리된 `name` |
+
+### 새 테이블 `external_reviews`
+
+| 컬럼 | 설명 |
+|---|---|
+| `id` | 파일의 `review_id` |
+| `product_id` | 상품 (CASCADE) |
+| `source` | connosr · whisky_advocate · wine_enthusiast · vivino_winesensed · master_of_malt · distiller |
+| `text_type` | `expert_review` / `user_review` |
+| `lang`, `body`, `source_url` | 원문 정보 |
+| `source_rating` | Connosr 100점 평점. 별점을 받지 않는 정책이라 화면·집계에 쓰지 않고 보관만 한다 |
+
+`flavor_observations.external_review_id`가 이 테이블을 가리킨다(리뷰당 1행, CASCADE).
+
+### 적재 도구
+
+```bash
+python -m bottleuniverse.reviews.import_export --dir /path/to/export --dry-run
+python -m bottleuniverse.reviews.import_export --dir /path/to/export
+```
+
+- 파일 검증: 키 관계, 15개 항목, 점수 0~10 정수. `product_flavor.csv`를 리뷰 점수로 다시 계산해 하나라도 다르면 거절한다.
+- 한 트랜잭션: 향미 평가·외부 리뷰 비우기 → 파일 밖 상품 비활성화 → 상품 갱신·추가(검색 파생 컬럼 재생성) → 출처 기록(`product_sources`, `source_name='bu_export'`) → 리뷰·점수 적재 → 검색 통계 갱신.
+- 앱 사용자 리뷰가 있으면 지우지 않고 멈춘다(`--delete-user-reviews`로만 허용).
+- 다시 실행해도 결과가 같다.
+
+### 개발 DB 적용 결과 (2026-11-21)
+
+- 상품 갱신 2,707 · 추가 102 · 비활성 165,554. 활성 상품 위스키 1,462 · 와인 1,347
+- 외부 리뷰 4,701, 점수 4,665(`product_ai` 2,566 · `external_review` 2,099), 점수 없는 리뷰 36
+- 사용자 리뷰 3개 이상인 상품 438개
+- 무작위 200개 상품에서 `/flavor` 응답이 `product_flavor.csv`와 모두 일치
+- 추천 예: Laphroaig 10 → Ardbeg Airigh Nam Beist 1990, Smokehead, Bunnahabhain Cruach-Mhóna (모두 사용자 리뷰 4~5개)
+
+### 알아 둘 점
+
+- `ws_` 와인 102개는 한글 스타일이 없고 원문 그대로다(예: `Sangiovese`).
+- Wine Enthusiast 와인 1,245개의 도수는 추정값이다(`abv_estimated=true`).
+- 외부 리뷰 원문을 앱에 그대로 보여 주려면 각 사이트 이용 조건을 확인해야 한다.
+- 맥주·사케가 비활성이라 해당 주종 스캔·검색은 결과가 없다(검색 통계도 활성 상품 기준).
+
+## 11. 후속 단계
 
 | 단계 | 내용 | 이번에 준비한 것 |
 |---|---|---|

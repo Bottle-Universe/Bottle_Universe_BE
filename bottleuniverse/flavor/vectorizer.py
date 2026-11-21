@@ -62,21 +62,21 @@ EMIT_TOOL = _build_tool()
 # ── 오프라인 Stub (키워드 채점) ──────────────────────────────────────────
 # 축 → (키워드, 그 키워드가 있으면 부여할 점수). 없으면 해당 축 null 유지.
 _KEYWORDS: dict[str, list[tuple[str, int]]] = {
-    "sweetness": [("sweet", 7), ("honey", 7), ("달", 7), ("꿀", 7), ("dry", 1), ("드라이", 1)],
+    "sweet": [("sweet", 7), ("honey", 7), ("달", 7), ("꿀", 7), ("dry", 1), ("드라이", 1)],
     "acidity": [("acid", 7), ("crisp", 6), ("tart", 7), ("citrus", 6), ("산미", 7), ("상큼", 6), ("새콤", 7)],
     "umami": [("umami", 8), ("savory", 6), ("감칠맛", 8), ("구수", 6)],
     "tannin": [("tannin", 8), ("astringent", 7), ("탄닌", 8), ("떫", 7)],
     "body": [("full body", 8), ("full-bodied", 8), ("heavy", 7), ("rich", 6), ("풀바디", 8), ("묵직", 7), ("가벼", 2), ("light body", 2)],
     "carbonation": [("carbonation", 8), ("fizzy", 8), ("sparkling", 8), ("bubbl", 7), ("탄산", 8), ("기포", 7), ("스파클링", 8)],
-    "alcohol_burn": [("boozy", 8), ("cask strength", 8), ("hot", 6), ("alcohol burn", 8), ("알코올", 6), ("화끈", 7), ("도수", 6)],
+    "alcohol": [("boozy", 8), ("cask strength", 8), ("hot", 6), ("alcohol burn", 8), ("알코올", 6), ("화끈", 7), ("도수", 6)],
     "finish": [("long finish", 8), ("lingering", 7), ("finish", 6), ("피니시", 6), ("여운", 7)],
     "fruity": [("fruit", 7), ("berry", 7), ("apple", 6), ("citrus", 6), ("과일", 7), ("베리", 7), ("사과", 6)],
     "floral_herbal": [("floral", 7), ("herbal", 7), ("flower", 6), ("꽃", 7), ("허브", 7)],
-    "nutty_roast": [("nutty", 7), ("roast", 7), ("coffee", 7), ("almond", 6), ("견과", 7), ("로스팅", 7), ("커피", 7)],
-    "woody_vanilla": [("oak", 8), ("vanilla", 8), ("woody", 7), ("caramel", 6), ("오크", 8), ("바닐라", 8), ("캐러멜", 6)],
+    "nutty_roasted": [("nutty", 7), ("roast", 7), ("coffee", 7), ("almond", 6), ("견과", 7), ("로스팅", 7), ("커피", 7)],
+    "oak_vanilla": [("oak", 8), ("vanilla", 8), ("woody", 7), ("caramel", 6), ("오크", 8), ("바닐라", 8), ("캐러멜", 6)],
     "spicy": [("spicy", 7), ("pepper", 7), ("cinnamon", 6), ("ginger", 6), ("스파이", 7), ("후추", 7), ("계피", 6)],
-    "yeasty_earthy": [("yeast", 7), ("earthy", 7), ("bready", 6), ("효모", 7), ("흙", 7), ("이스트", 7)],
-    "peaty_smoky": [("peat", 9), ("smoky", 8), ("smoke", 8), ("iodine", 7), ("피트", 9), ("스모키", 8), ("훈연", 8), ("요오드", 7)],
+    "yeast_earthy": [("yeast", 7), ("earthy", 7), ("bready", 6), ("효모", 7), ("흙", 7), ("이스트", 7)],
+    "peat_smoky": [("peat", 9), ("smoky", 8), ("smoke", 8), ("iodine", 7), ("피트", 9), ("스모키", 8), ("훈연", 8), ("요오드", 7)],
 }
 
 
