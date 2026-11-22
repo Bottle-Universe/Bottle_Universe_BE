@@ -64,6 +64,7 @@ flowchart LR
 | POST | `/lookup` | 라벨 정보로 DB 검색 |
 | POST | `/scan` | multipart 이미지 → 추출 → DB 조회 |
 | POST | `/scan_base64` | base64 이미지 → 추출 → DB 조회 |
+| GET | `/v1/products/{id}` | 상품 상세(원산지·소개·주종별 정보, 로그인 시 내 상태). [상품 상세 API](product-detail-api.md) |
 | POST | `/flavor/vectorize` | 리뷰 → 15축 향미 점수. 실제 LLM 검증은 후속 |
 | POST | `/flavor/position` | 향미 → 3차원 좌표. 모델 미학습 시 409 |
 
@@ -97,6 +98,7 @@ flowchart LR
 | 다음 | 실제 스캔·AI 품질 | 이미지 크기·형식·base64 검증, 라벨 골드셋, provider timeout/재시도·비용 관측 |
 | 이후 | 향미 DB 통합 | flavor_models/product_flavors, JSONB 점수·15축 벡터·3D 좌표, 고정 모델과 버전별 backfill |
 | 완료 | 개인 기록 | 0006, 보관함(관심·마셔 봄 독립, 둘 다 해제 시 삭제)·요약 통계·스캔 이력 저장/조회/삭제, 본인 기록만 접근 |
+| 완료 | 상품 상세 API | 원산지(도감 국가 코드)·소개·주종별 정보, 로그인 시 관심·마셔 봄·리뷰 여부. 비활성 상품은 보관함·리뷰가 있는 본인에게만 |
 | 완료 | 도감·취향 리포트 | 0007, 국가별 상품 수·목록(로그인 시 마셔 본 표시), 취향 리포트(같은 주종 안 상대 위치 기준, 두드러진 향미·변화) |
 | 출시 전 | 배포와 Android E2E | staging, TLS, Secret, DB 백업·복구, App Link·실제 SMTP, 로그인→스캔→조회→향미 검증 |
 | 후속 | 커뮤니티·친구 | 게시글·댓글·좋아요·친구·차단을 기능별 migration/API로 추가 |

@@ -34,6 +34,7 @@ from .reviews.router import router as review_router
 from .recommend.router import router as recommend_router
 from .personal.router import optional_user, router as personal_router, save_scan
 from .dogam.router import router as dogam_router
+from .products.router import router as product_router
 from .auth.models import User
 from .database import get_db
 from .auth.config import get_auth_settings
@@ -65,6 +66,7 @@ app.include_router(review_router)
 app.include_router(recommend_router)
 app.include_router(personal_router)
 app.include_router(dogam_router)
+app.include_router(product_router)
 
 # 프론트(로컬 개발 서버 등)에서 호출 가능하도록 CORS 허용
 app.add_middleware(

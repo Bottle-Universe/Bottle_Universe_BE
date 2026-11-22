@@ -238,3 +238,46 @@ def test_taste_report_trend(client, pg_sessions):
     report = client.get("/v1/users/me/taste-report", headers=auth).json()
     assert report["earlier_top_axes"][0] == "피트·스모키" and report["recent_top_axes"][0] == "과일향"
     assert report["trend_text"] == "최근에는 과일향 쪽으로 옮겨 가고 있어요 (이전: 피트·스모키)"
+
+
+# ── 상품 상세 ─────────────────────────────────────────────────────────────
+def test_product_detail_public_fields(client, pg_sessions):
+    with pg_sessions.begin() as db:
+        db.execute(text("UPDATE products SET brand='Ardbeg', variety='싱글 몰트', style_orig='Single Malt', "
+                        "region='아일라', description='Smoky and rich.', attributes=CAST(:a AS jsonb), "
+                        "image_url='https://img.example/ardbeg.png' WHERE id='s1'"),
+                   {"a": '{"age": 10, "cask": "bourbon"}'})
+    body = client.get("/v1/products/s1").json()
+    assert body["name"] == "Ardbeg 10" and body["brand"] == "Ardbeg" and body["category"] == "위스키"
+    assert body["variety"] == "싱글 몰트" and body["style"] == "Single Malt" and body["abv"] == 46.0
+    assert body["origin"] == {"country": "스코틀랜드", "iso": "826", "name_ko": "영국",
+                              "name_en": "United Kingdom", "region": "아일라"}
+    assert body["description"] == "Smoky and rich." and body["attributes"] == {"age": 10, "cask": "bourbon"}
+    assert body["image_url"] == "https://img.example/ardbeg.png" and body["source"] == "test"
+    assert body["is_active"] is True and body["me"] is None
+    unknown = client.get("/v1/products/x1").json()["origin"]
+    assert unknown == {"country": "아틀란티스", "iso": None, "name_ko": None, "name_en": None, "region": ""}
+
+
+def test_product_detail_my_state_and_inactive_visibility(client, pg_sessions):
+    assert client.get("/v1/products/missing").status_code == 404
+    res = client.get("/v1/products/s4")  # 비활성
+    assert res.status_code == 404 and res.json()["error"]["code"] == "product_not_found"
+
+    auth = make_user(pg_sessions, "fay")
+    state = client.get("/v1/products/s2", headers=auth).json()["me"]
+    assert state == {"is_favorite": False, "tasted_at": None, "has_review": False}
+    client.put("/v1/users/me/products/s2/favorite", headers=auth)
+    client.post("/v1/products/s2/reviews", json={"type": "short", "scores": {"sweet": 3}}, headers=auth)
+    state = client.get("/v1/products/s2", headers=auth).json()["me"]
+    assert state["is_favorite"] is True and state["has_review"] is True
+
+    # 보관함에 담은 뒤 비활성이 된 상품은 본인에게만 보인다
+    taste(client, auth, "s3", "2026-10-01T00:00:00+00:00")
+    with pg_sessions.begin() as db:
+        db.execute(text("UPDATE products SET is_active=false WHERE id='s3'"))
+    mine = client.get("/v1/products/s3", headers=auth)
+    assert mine.status_code == 200 and mine.json()["is_active"] is False and mine.json()["me"]["tasted_at"]
+    assert client.get("/v1/products/s3").status_code == 404
+    assert client.get("/v1/products/s3", headers=make_user(pg_sessions, "gus")).status_code == 404
+    assert client.get("/v1/products/s1", headers={"Authorization": "Bearer nope"}).status_code == 401
