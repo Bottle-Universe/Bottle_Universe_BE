@@ -90,3 +90,34 @@ OG 앱은 시음 기록·계정을 기기(AsyncStorage)에만 저장했다. 이 
 - 여러 번 마신 기록(시음 노트·날짜별 로그)이 필요하면 별도 테이블로 분리한다.
 - 스캔 이력의 후보를 사용자가 확정한 결과를 이력에 연결하는 기능.
 - 보관함 기반 개인화 추천은 계획 없음(현재는 상품 기반 추천만).
+
+## 5. 취향 리포트
+
+`GET /v1/users/me/taste-report` (로그인 필요)
+
+마셔 본 기록으로 만든 취향 요약이다. OG 앱의 취향 리포트(`ReportScreen`)는 향미 계열로 6개 항목을 대략 추정했는데, 이 API는 상품의 실제 15개 항목 점수를 쓴다.
+
+규칙
+- 마셔 본 상품 중 **향미 점수가 있는 상품이 3개 이상**이어야 프로필(`axes`, `top_axes`, `summary_text`)을 만든다. 모자라면 `enough_data: false`이고 주종·국가·도수 통계만 준다.
+- 항목별 `average`는 원래 점수 평균, `position`은 같은 주종 안 상대 위치(백분위) 평균이다. 추천 v2와 같은 기준이라 위스키를 많이 마셨다고 알코올 감이 늘 높게 나오지 않는다.
+- `top_axes`는 탄닌·탄산·알코올(주종 구조)을 빼고, 마셔 본 상품 절반 이상에 점수가 있는 항목 중 `position`이 높은 3개다.
+- 향미 점수가 있는 상품이 6개 이상이면 마신 시각 순으로 앞·뒤 절반의 `top_axes`를 비교해 `trend_text`를 준다.
+- 향미 강도는 "마신 술의 특징"이지 선호 점수가 아니다.
+
+```json
+{
+  "tasted_count": 6,
+  "flavor_product_count": 6,
+  "enough_data": true,
+  "axes": [{ "axis": "peat_smoky", "label": "피트·스모키", "average": 5.7, "position": 0.62, "level": "보통", "product_count": 6 }],
+  "top_axes": [{ "axis": "peat_smoky", "label": "피트·스모키", "average": 5.7, "position": 0.62, "level": "보통", "product_count": 6 }],
+  "summary_text": "마신 술들은 피트·스모키, 효모·흙내음, 피니시(여운) 수준이 상대적으로 높아요",
+  "trend_text": "최근에는 효모·흙내음 쪽으로 옮겨 가고 있어요 (이전: 산미)",
+  "earlier_top_axes": ["산미", "피트·스모키"],
+  "recent_top_axes": ["효모·흙내음", "피트·스모키"],
+  "categories": [{ "value": "위스키", "count": 6 }],
+  "countries": [{ "iso": "826", "name": "영국", "count": 6 }],
+  "average_abv": 42.0,
+  "recent": [{ "product": { "id": "whisky_1260", "name": "...", "...": "..." }, "tasted_at": "2026-10-06T00:00:00Z" }]
+}
+```

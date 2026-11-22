@@ -27,6 +27,7 @@ class CatalogProduct(Base):
         Index("ix_products_search_tokens", "search_tokens", postgresql_using="gin"),
         Index("ix_products_category_id", "category", "id", postgresql_where=text("is_active")),
         Index("ix_products_country_id", "country", "id", postgresql_where=text("is_active")),
+        Index("ix_products_country_name", "country", "name", "id", postgresql_where=text("is_active")),
         CheckConstraint("vintage IS NULL OR vintage BETWEEN 1800 AND 2100", name="ck_products_vintage"),
     )
     id: Mapped[str] = mapped_column(Text, primary_key=True)

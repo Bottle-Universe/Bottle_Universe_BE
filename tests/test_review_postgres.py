@@ -403,9 +403,10 @@ def write_long(client, auth, body="달콤한 꿀과 바닐라, 은은한 오크"
 
 
 def review_state(pg_sessions, review_id):
+    # later: 재시도 대기 중(미래 시각). 앱 서버와 DB 시계가 몇 ms 어긋나도 깨지지 않게 5초 여유를 둔다.
     with pg_sessions() as db:
         return db.execute(text("SELECT analysis_status, analysis_attempts, analysis_error_code, "
-                               "analysis_available_at > now() AS later, analysis_available_at IS NULL AS idle "
+                               "analysis_available_at > now() + interval '5 seconds' AS later, analysis_available_at IS NULL AS idle "
                                "FROM product_reviews WHERE id=:id"), {"id": review_id}).one()
 
 

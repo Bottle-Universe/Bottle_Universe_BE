@@ -36,6 +36,10 @@ MESSAGES = {
     "review_already_exists": "You have already reviewed this product; update your review instead",
     "invalid_cursor": "Pagination cursor is invalid",
     "analysis_not_retryable": "Only a long review whose analysis failed can be retried",
+    "scan_not_found": "Scan history was not found",
+    "country_not_found": "Country was not found in the dogam",
+    "tasted_at_in_future": "Tasted time cannot be in the future",
+    "tasted_at_timezone_required": "Tasted time must include a timezone",
 }
 
 
