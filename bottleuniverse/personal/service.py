@@ -25,7 +25,11 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from ..auth.models import User
+from ..dogam.countries import COUNTRIES, iso_for
+from ..flavor.axes import AXES, LABELS
 from ..products.models import CatalogProduct
+from ..recommend.engine import STRUCTURAL_AXES, TasteSpace, level
+from ..reviews.repository import active_flavor_profiles
 from ..reviews.service import ReviewError, reviewable_product
 from .models import MAX_SCAN_CANDIDATES, SCAN_STATUSES, ScanHistory, UserProduct
 
@@ -271,3 +275,107 @@ def delete_scan(db: Session, user: User, scan_id: uuid.UUID) -> None:
         db.rollback()
         raise PersonalError("scan_not_found", 404)
     db.commit()
+
+
+# ── 취향 리포트 ───────────────────────────────────────────────────────────
+# 마셔 본 상품들의 향미를 모아 보여준다. 추천 v2와 같은 기준(같은 주종 안 상대 위치)을 쓰므로
+# 위스키를 많이 마셔 알코올 감이 늘 높게 나오는 식의 주종 차이가 섞이지 않는다.
+REPORT_MIN_PRODUCTS = 3      # 향미 점수가 있는 마셔 본 상품이 이 수 미만이면 프로필을 만들지 않는다
+TREND_MIN_PRODUCTS = 6       # 앞·뒤 절반을 비교할 최소 상품 수
+TOP_AXES = 3
+RECENT_LIMIT = 5
+
+
+@dataclass
+class AxisStat:
+    axis: str
+    label: str
+    average: float           # 원래 점수 평균(0~10)
+    position: float          # 같은 주종 안 상대 위치 평균(0~1)
+    level: str               # 높음 / 보통 / 낮음
+    product_count: int
+
+
+@dataclass
+class TasteReport:
+    tasted_count: int
+    flavor_product_count: int
+    enough_data: bool
+    axes: list[AxisStat]
+    top_axes: list[AxisStat]
+    summary_text: Optional[str]
+    trend_text: Optional[str]
+    earlier_top_axes: list[str]
+    recent_top_axes: list[str]
+    categories: list[tuple[str, int]]
+    countries: list[tuple[Optional[str], str, int]]      # (ISO 숫자 코드, 표시 이름, 수)
+    average_abv: Optional[float]
+    recent: list[tuple[CatalogProduct, datetime]]
+
+
+def _axis_stats(entries: list[tuple[dict[str, float], dict[str, float]]]) -> list[AxisStat]:
+    stats = []
+    for axis in AXES:
+        pairs = [(raw[axis], pos[axis]) for raw, pos in entries if axis in raw]
+        if not pairs:
+            continue
+        position = sum(p for _, p in pairs) / len(pairs)
+        stats.append(AxisStat(axis, LABELS[axis], round(sum(r for r, _ in pairs) / len(pairs), 1),
+                              round(position, 2), level(position), len(pairs)))
+    return stats
+
+
+def _top(stats: list[AxisStat], product_count: int) -> list[AxisStat]:
+    """두드러진 맛 항목: 탄닌·탄산·알코올(주종 구조)을 빼고, 절반 이상 상품에 있는 항목 중 상대 위치가 높은 순."""
+    floor = max(1, -(-product_count // 2))
+    usable = [s for s in stats if s.axis not in STRUCTURAL_AXES and s.product_count >= floor]
+    return sorted(usable, key=lambda s: (-s.position, s.axis))[:TOP_AXES]
+
+
+def taste_report(db: Session, user: User, min_category_samples: int) -> TasteReport:
+
+    rows = db.execute(select(UserProduct.tasted_at, CatalogProduct)
+                      .join(CatalogProduct, CatalogProduct.id == UserProduct.product_id)
+                      .where(UserProduct.user_id == user.id, UserProduct.tasted_at.is_not(None))
+                      .order_by(UserProduct.tasted_at, UserProduct.product_id)).all()
+    profiles = {p.product_id: p for p in active_flavor_profiles(db)} if rows else {}
+    space = TasteSpace(profiles.values(), min_category_samples)
+    flavored = []   # 마신 시각 순서
+    for _, product in rows:
+        profile = profiles.get(product.id)
+        if profile is not None and profile.averages:
+            flavored.append((profile.averages, space.positions(profile)))
+
+    enough = len(flavored) >= REPORT_MIN_PRODUCTS
+    axes = _axis_stats(flavored) if enough else []
+    top = _top(axes, len(flavored)) if enough else []
+    summary = f"마신 술들은 {', '.join(s.label for s in top)} 수준이 상대적으로 높아요" if top else None
+
+    earlier, recent_axes, trend = [], [], None
+    if len(flavored) >= TREND_MIN_PRODUCTS:
+        mid = len(flavored) // 2
+        earlier = [s.label for s in _top(_axis_stats(flavored[:mid]), mid)]
+        recent_axes = [s.label for s in _top(_axis_stats(flavored[mid:]), len(flavored) - mid)]
+        if earlier and recent_axes:
+            trend = (f"최근에는 {recent_axes[0]} 쪽으로 옮겨 가고 있어요 (이전: {earlier[0]})"
+                     if earlier[0] != recent_axes[0] else f"{recent_axes[0]} 취향이 꾸준해요")
+
+    categories: dict[str, int] = {}
+    countries: dict[tuple[Optional[str], str], int] = {}
+    abvs = []
+    for _, product in rows:
+        categories[product.category] = categories.get(product.category, 0) + 1
+        if product.country:
+            iso = iso_for(product.country)
+            key = (iso, COUNTRIES[iso].name_ko if iso else product.country)
+            countries[key] = countries.get(key, 0) + 1
+        if product.abv is not None:
+            abvs.append(float(product.abv))
+    return TasteReport(
+        tasted_count=len(rows), flavor_product_count=len(flavored), enough_data=enough,
+        axes=axes, top_axes=top, summary_text=summary, trend_text=trend,
+        earlier_top_axes=earlier, recent_top_axes=recent_axes,
+        categories=sorted(categories.items(), key=lambda kv: (-kv[1], kv[0])),
+        countries=[(iso, name, n) for (iso, name), n in sorted(countries.items(), key=lambda kv: (-kv[1], kv[0][1]))],
+        average_abv=round(sum(abvs) / len(abvs), 1) if abvs else None,
+        recent=[(product, at) for at, product in reversed(rows[-RECENT_LIMIT:])])

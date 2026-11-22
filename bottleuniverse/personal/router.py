@@ -16,6 +16,7 @@ from ..auth.models import User
 from ..auth.router import bearer, current_user
 from ..database import get_db
 from ..products.models import CatalogProduct
+from ..reviews.config import ReviewSettings, get_review_settings
 from . import service
 
 logger = logging.getLogger(__name__)
@@ -183,6 +184,65 @@ def put_tasted(product_id: str, body: Optional[TastedIn] = Body(default=None), u
 @router.delete("/products/{product_id}/tasted", response_model=CollectionStateOut)
 def delete_tasted(product_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     return state_out(service.clear_tasted(db, user, product_id))
+
+
+# ── 취향 리포트 ───────────────────────────────────────────────────────────
+class TasteAxisOut(BaseModel):
+    axis: str
+    label: str
+    average: float = Field(description="마셔 본 상품들의 원래 점수 평균(0~10)")
+    position: float = Field(description="같은 주종 안 상대 위치 평균(0~1)")
+    level: str = Field(description="높음 / 보통 / 낮음 (같은 주종 기준)")
+    product_count: int = Field(description="이 항목 점수가 있는 마셔 본 상품 수")
+
+
+class TasteCountryOut(BaseModel):
+    iso: Optional[str] = Field(description="지구본 ISO 숫자 코드. 모르는 국가면 null")
+    name: str
+    count: int
+
+
+class TasteRecentOut(BaseModel):
+    product: PersonalProductOut
+    tasted_at: datetime
+
+
+class TasteReportOut(BaseModel):
+    tasted_count: int
+    flavor_product_count: int = Field(description="마셔 본 상품 중 향미 점수가 있는 상품 수")
+    enough_data: bool = Field(description="향미 점수가 있는 상품이 3개 이상이면 true. false면 axes·top_axes가 비어 있음")
+    axes: list[TasteAxisOut] = Field(description="점수가 있는 항목만, 15개 항목 고정 순서")
+    top_axes: list[TasteAxisOut] = Field(description="두드러진 맛 항목 최대 3개(탄닌·탄산·알코올 제외)")
+    summary_text: Optional[str]
+    trend_text: Optional[str] = Field(description="향미 점수가 있는 상품이 6개 이상일 때 앞·뒤 절반 비교")
+    earlier_top_axes: list[str]
+    recent_top_axes: list[str]
+    categories: list[CountOut]
+    countries: list[TasteCountryOut]
+    average_abv: Optional[float]
+    recent: list[TasteRecentOut] = Field(description="최근 마신 상품 최대 5개")
+
+
+def axis_out(stat: service.AxisStat) -> TasteAxisOut:
+    return TasteAxisOut(axis=stat.axis, label=stat.label, average=stat.average, position=stat.position,
+                        level=stat.level, product_count=stat.product_count)
+
+
+@router.get("/taste-report", response_model=TasteReportOut)
+def my_taste_report(user: User = Depends(current_user), db: Session = Depends(get_db),
+                    settings: ReviewSettings = Depends(get_review_settings)):
+    """마셔 본 기록으로 만든 취향 리포트. 향미 강도는 '마신 술의 특징'이며 선호 점수가 아니다."""
+    report = service.taste_report(db, user, settings.recommend_min_category_samples)
+    return TasteReportOut(
+        tasted_count=report.tasted_count, flavor_product_count=report.flavor_product_count,
+        enough_data=report.enough_data, axes=[axis_out(s) for s in report.axes],
+        top_axes=[axis_out(s) for s in report.top_axes], summary_text=report.summary_text,
+        trend_text=report.trend_text, earlier_top_axes=report.earlier_top_axes,
+        recent_top_axes=report.recent_top_axes,
+        categories=[CountOut(value=v, count=c) for v, c in report.categories],
+        countries=[TasteCountryOut(iso=iso, name=name, count=n) for iso, name, n in report.countries],
+        average_abv=report.average_abv,
+        recent=[TasteRecentOut(product=product_out(p), tasted_at=at) for p, at in report.recent])
 
 
 # ── 스캔 이력 ─────────────────────────────────────────────────────────────
