@@ -1,7 +1,19 @@
-api.YOUR-DOMAIN.example {
+api.bottleuniverse.app {
     reverse_proxy app:8000 {
         transport http {
             read_timeout 60s
         }
+    }
+}
+
+auth.bottleuniverse.app {
+    handle /.well-known/assetlinks.json {
+        root * /srv/auth
+        header Content-Type application/json
+        file_server
+    }
+
+    handle {
+        respond 404
     }
 }
