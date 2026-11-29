@@ -125,13 +125,22 @@ class DogamItem:
 
 
 def country_products(db: Session, user: Optional[User], iso: str, category: Optional[str], tasted_only: bool,
-                     limit: int, cursor: Optional[str]) -> tuple[CountryStat, list[DogamItem], Optional[str]]:
+                     limit: int, cursor: Optional[str], q: Optional[str] = None) -> tuple[CountryStat, list[DogamItem], Optional[str]]:
     stat = country_stat(db, user, iso)
     if tasted_only and user is None:
         raise DogamError("missing_access_token", 401)
     conditions = [CatalogProduct.is_active.is_(True), CatalogProduct.country.in_(stat.raw_values)]
     if category:
         conditions.append(CatalogProduct.category == category)
+    # SQL LIKE 와일드카드를 일반 문자로 취급해 입력값이 필터를 넓히지 않도록 한다.
+    search = (q or "").strip()
+    if search:
+        escaped = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = f"%{escaped}%"
+        conditions.append(or_(
+            CatalogProduct.name.ilike(pattern, escape="\\"),
+            CatalogProduct.region.ilike(pattern, escape="\\"),
+        ))
     if cursor:
         name, product_id = decode_cursor(cursor)
         conditions.append(or_(CatalogProduct.name > name,
