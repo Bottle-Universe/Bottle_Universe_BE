@@ -16,6 +16,7 @@ from ..auth.models import User
 from ..auth.router import bearer, current_user
 from ..database import get_db
 from ..products.models import CatalogProduct
+from ..products.image_proxy import proxy_path
 from ..reviews.config import ReviewSettings, get_review_settings
 from . import service
 
@@ -50,6 +51,7 @@ class PersonalProductOut(BaseModel):
     region: str
     abv: Optional[float]
     image_url: Optional[str]
+    image_proxy_url: Optional[str] = None
     is_active: bool
 
 
@@ -136,6 +138,7 @@ def product_out(product: CatalogProduct) -> PersonalProductOut:
     return PersonalProductOut(id=product.id, name=product.name, brand=product.brand or "",
                               category=product.category, country=product.country or "", region=product.region or "",
                               abv=None if product.abv is None else float(product.abv), image_url=product.image_url,
+                              image_proxy_url=proxy_path(product),
                               is_active=product.is_active)
 
 
