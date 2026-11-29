@@ -1,8 +1,10 @@
 name: Deploy to EC2
 
-# Start with manual deployment. Enable automatic deployment only after a
-# successful production dry run and review of schema migration safety.
+# Deploy after changes reach main, or manually when needed.
+# Tests must pass before the deployment job can run.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
