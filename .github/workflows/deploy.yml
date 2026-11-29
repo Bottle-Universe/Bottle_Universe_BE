@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: production-deployment
@@ -50,6 +51,30 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build app image outside the small EC2 instance
         run: docker build -t bottle_universe_be-app:latest .
+
+      - name: Authenticate to AWS via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-northeast-2
+
+      - name: Allow this runner's public IP to access SSH temporarily
+        id: open_ssh
+        env:
+          SECURITY_GROUP_ID: sg-03c070786cd0f348e
+        shell: bash
+        run: |
+          set -euo pipefail
+          RUNNER_IP="$(curl --fail --silent --show-error --retry 3 --max-time 15 https://api.ipify.org)"
+          python3 -c 'import ipaddress,sys; ipaddress.IPv4Address(sys.argv[1])' "$RUNNER_IP"
+          DESCRIPTION="gha-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          RULE_ID="$(aws ec2 authorize-security-group-ingress \
+            --group-id "$SECURITY_GROUP_ID" \
+            --ip-permissions "IpProtocol=tcp,FromPort=22,ToPort=22,IpRanges=[{CidrIp=${RUNNER_IP}/32,Description=${DESCRIPTION}}]" \
+            --query 'SecurityGroupRules[0].SecurityGroupRuleId' --output text)"
+          test -n "$RULE_ID" && test "$RULE_ID" != None
+          echo "rule_id=$RULE_ID" >> "$GITHUB_OUTPUT"
+          echo "Temporary SSH access added for runner IP. Rule: $RULE_ID"
 
       - name: Configure pinned SSH host key
         env:
@@ -144,3 +169,16 @@ jobs:
             exit 1
           fi
           echo "FastAPI deployed and health check passed"
+
+      - name: Remove temporary SSH rule (including failed deployments)
+        if: ${{ always() && steps.open_ssh.outputs.rule_id != '' }}
+        env:
+          SECURITY_GROUP_ID: sg-03c070786cd0f348e
+          TEMP_RULE_ID: ${{ steps.open_ssh.outputs.rule_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws ec2 revoke-security-group-ingress \
+            --group-id "$SECURITY_GROUP_ID" \
+            --security-group-rule-ids "$TEMP_RULE_ID"
+          echo "Temporary SSH rule removed: $TEMP_RULE_ID"
