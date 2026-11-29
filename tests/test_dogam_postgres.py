@@ -167,6 +167,45 @@ def test_country_products_order_paging_and_filters(client, pg_sessions):
     assert [i["product"]["id"] for i in only] == ["s2"]
 
 
+def test_country_products_search_name_region_and_pagination(client, pg_sessions):
+    with pg_sessions.begin() as db:
+        db.execute(text("UPDATE products SET region='Islay' WHERE id IN ('s1', 's2')"))
+        db.execute(text("UPDATE products SET region='Highlands' WHERE id='s3'"))
+
+    name = client.get("/v1/dogam/countries/826/products", params={"q": "ardBEG"})
+    assert name.status_code == 200
+    assert [i["product"]["id"] for i in name.json()["items"]] == ["s1"]
+
+    region = client.get("/v1/dogam/countries/826/products", params={"q": "islay", "limit": 1})
+    assert region.status_code == 200
+    first = region.json()
+    assert [i["product"]["id"] for i in first["items"]] == ["s1"]
+    assert first["next_cursor"]
+    second = client.get("/v1/dogam/countries/826/products",
+                        params={"q": "islay", "limit": 1, "cursor": first["next_cursor"]}).json()
+    assert [i["product"]["id"] for i in second["items"]] == ["s2"]
+    assert second["next_cursor"] is None
+
+    filtered = client.get("/v1/dogam/countries/826/products",
+                          params={"q": "Islay", "category": "와인"}).json()
+    assert filtered["items"] == []
+    assert filtered["country"]["total"] == 3  # 국가 전체 통계는 검색 결과와 무관
+
+    empty = client.get("/v1/dogam/countries/826/products", params={"q": "  "}).json()
+    assert len(empty["items"]) == 3
+    assert client.get("/v1/dogam/countries/826/products", params={"q": "x" * 101}).status_code == 422
+
+
+def test_country_products_search_literal_wildcards(client, pg_sessions):
+    with pg_sessions.begin() as db:
+        db.execute(text("UPDATE products SET region='100%_Islay' WHERE id='s1'"))
+
+    literal = client.get("/v1/dogam/countries/826/products", params={"q": "%_"}).json()
+    assert [i["product"]["id"] for i in literal["items"]] == ["s1"]
+    no_pattern_expansion = client.get("/v1/dogam/countries/826/products", params={"q": "%"}).json()
+    assert [i["product"]["id"] for i in no_pattern_expansion["items"]] == ["s1"]
+
+
 def test_country_products_errors(client):
     res = client.get("/v1/dogam/countries/999/products")
     assert res.status_code == 404 and res.json()["error"]["code"] == "country_not_found"
