@@ -157,7 +157,7 @@ def test_tasted_at_rules(client, pg_sessions):
 
 
 def test_batch_tasted_atomic_upsert_and_favorites(client, pg_sessions):
-    _, auth = make_user(pg_sessions, "batch_user")
+    user_id, auth = make_user(pg_sessions, "batch_user")
     assert client.post("/v1/users/me/products/tasted:batch", json={"items": [
         {"product_id": "w1"}
     ]}).status_code == 401
@@ -185,7 +185,7 @@ def test_batch_tasted_atomic_upsert_and_favorites(client, pg_sessions):
     assert repeated.json()["items"][0]["is_favorite"] is True
     assert repeated.json()["items"][1]["tasted_at"] is not None
     with pg_sessions() as db:
-        assert db.query(UserProduct).filter_by(user_id=db.query(UserProduct.user_id).filter_by(product_id="w1").scalar()).count() == 2
+        assert db.query(UserProduct).filter_by(user_id=user_id).count() == 2
 
 
 def test_batch_tasted_rejects_invalid_items_without_partial_writes(client, pg_sessions):
