@@ -46,6 +46,8 @@
 ### 리뷰 부족·AI 포함 표시
 
 - `user_review_count`: 향미 점수가 반영된 사용자 리뷰 수. 앱 리뷰(짧은·긴 리뷰)와 외부 사이트에서 가져온 사용자 리뷰(`external_review`)를 센다. 상품 AI 평가(평론가 노트 포함)는 세지 않는다. 분석 대기 중인 긴 리뷰도 세지 않는다.
+- `review_count`: 앱에서 작성된 리뷰의 전체 수(향미 분석 대기 중인 리뷰 포함). `/reviews` 목록은 이 앱 리뷰만 반환한다.
+- `app_scored_review_count`: 향미 평가로 반영된 앱 리뷰 수. `external_scored_review_count`: 향미 평가로 반영된 외부 사용자 리뷰 수. 두 값의 합은 `user_review_count`다. 외부 리뷰 원문은 `external_reviews`에 있지만 `/reviews` 목록에는 노출하지 않는다.
 - `insufficient_reviews`: `user_review_count < FLAVOR_MIN_USER_REVIEWS`(기본 3).
 - `includes_ai`: 상품 AI 평가가 하나 이상 반영됐는지.
 - 기준값 3은 초기값이다. 환경변수 `FLAVOR_MIN_USER_REVIEWS`, 추천용 `RECOMMEND_MIN_COMMON_AXES`(기본 3)로 조정한다.
@@ -183,6 +185,8 @@
   ],
   "review_count": 2,
   "user_review_count": 2,
+  "app_scored_review_count": 2,
+  "external_scored_review_count": 0,
   "ai_evaluation_count": 1,
   "min_user_reviews": 3,
   "insufficient_reviews": true,
@@ -375,7 +379,9 @@ python -m bottleuniverse.reviews.import_product_flavor --input data/flavor/manua
 | 비교 가능 | 공통으로 비교할 항목이 3개 이상 | `RECOMMEND_MIN_COMMON_AXES=3` |
 | 대표 특징 | 기준 상품에서 같은 주종 대비 가장 두드러진 맛 항목(탄닌·탄산·알코올 제외)이 상위 10%면, 후보도 그 항목이 있고 백분위 차이 0.25 이하 | `RECOMMEND_SIGNATURE_PERCENTILE=0.9`, `RECOMMEND_SIGNATURE_MAX_GAP=0.25` |
 | 유사도 | `1 − 공통 항목의 평균 백분위 차이`. 이 값 이상만 추천 | `RECOMMEND_MIN_SIMILARITY=0.8` |
-| 순위 점수 | `유사도 × (1 − w + w × 겹침 비율) × (1 + 리뷰 충분 가산점)`. **정렬은 유사도 중심**이고, 서로 다른 사용자 리뷰 3개 이상인 상품에 5% 가산. 같은 점수면 리뷰 수가 많은 쪽 | `RECOMMEND_OVERLAP_WEIGHT=0.2`, `RECOMMEND_TRUST_BONUS=0.05`, `FLAVOR_MIN_USER_REVIEWS=3` |
+| 순위 점수 | `유사도 × (1 − w + w × 겹침 비율) × (1 + 리뷰 충분 가산점)`. **정렬은 유사도 중심**이고, 서로 다른 사용자 리뷰 3개 이상인 상품에 5% 가산. 같은 점수면 리뷰 수가 많은 쪽 |
+
+**API 응답의 `similarity`는 정렬 키가 아니다.** `items`는 내부 `rank_score` 내림차순이며, 점수가 같으면 사용자 리뷰 수와 상품 ID 순으로 정렬한다. 따라서 `similarity`가 낮은 항목이 더 앞에 올 수 있다. `rank_score`를 별도 응답 필드로 제공한다(소수 여섯 자리 반올림한 표시값이며 실제 정렬에는 반올림 전 점수를 사용). `RECOMMEND_OVERLAP_WEIGHT=0.2`, `RECOMMEND_TRUST_BONUS=0.05`, `FLAVOR_MIN_USER_REVIEWS=3` |
 | 다양성 | 같은 브랜드 최대 2개. 다른 주종은 목록의 34%(최소 1개)까지, 같은 주종 후보가 모자라면 남는 자리를 다른 주종으로 채움 | `RECOMMEND_MAX_PER_BRAND=2`, `RECOMMEND_CROSS_CATEGORY_RATIO=0.34` |
 | 추천 이유 | 수준이 비슷한(백분위 차이 0.2 이하) 항목 중 **기준 상품에서 수준이 높은 항목**을 먼저 3개. 탄닌·탄산·알코올은 다른 항목이 모자랄 때만 | — |
 
@@ -413,6 +419,7 @@ python -m bottleuniverse.reviews.import_product_flavor --input data/flavor/manua
     {
       "product": {"id": "whisky_wd_0162", "name": "Ardbeg 10 year old", "brand": "Ardbeg", "category": "위스키"},
       "similarity": 0.933,
+      "rank_score": 0.967123,
       "common_axes": 3,
       "user_review_count": 0,
       "ai_evaluation_count": 1,
