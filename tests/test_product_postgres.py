@@ -15,6 +15,7 @@ from bottleuniverse.matcher import Matcher
 from bottleuniverse.models import LabelExtraction, Product
 from bottleuniverse.pipeline import LookupService
 from bottleuniverse.products.import_csv import import_catalog
+from bottleuniverse.products.backfill_abv import backfill_abv, load_patch, InvalidABVPatch
 from bottleuniverse.products.models import CatalogProduct, ProductSource
 from bottleuniverse.products.repository import ProductRepository, refresh_statistics
 from bottleuniverse.products.service import DatabaseLookupService
@@ -184,3 +185,53 @@ def test_catalog_migration_roundtrip_keeps_authentication(pg_sessions):
         assert db.scalar(text("SELECT to_regclass('product_term_stats')")) is not None
         assert db.scalar(text('SELECT count(*) FROM products')) == 0
         assert db.scalar(text('SELECT count(*) FROM users')) == 1
+
+
+
+def test_abv_backfill_requires_matching_name_and_missing_value(catalog, pg_sessions):
+    valid = [{"product_id": "p05", "name": "男山 純米", "abv": __import__("decimal").Decimal("15.0"),
+              "source_url": "https://example.com/sake"}]
+    with pg_sessions() as db:
+        preview = backfill_abv(db, valid)
+        assert preview["status"] == "validated" and preview["updated"] == 0
+    with pg_sessions() as db:
+        assert db.get(CatalogProduct, "p05").abv is None
+    with pg_sessions() as db:
+        applied = backfill_abv(db, valid, apply=True)
+        assert applied["status"] == "applied" and applied["updated"] == 1
+    with pg_sessions() as db:
+        assert float(db.get(CatalogProduct, "p05").abv) == 15.0
+        assert db.get(CatalogProduct, "p05").attributes.get("abv") == 15.0
+        assert backfill_abv(db, valid, apply=True)["status"] == "rejected"
+        assert float(db.get(CatalogProduct, "p05").abv) == 15.0
+
+
+def test_abv_backfill_is_all_or_nothing(catalog, pg_sessions):
+    from decimal import Decimal
+    good = {"product_id": "p05", "name": "男山 純米", "abv": Decimal("15"),
+            "source_url": "https://example.com/sake"}
+    bad = {"product_id": "p01", "name": "Macallan Fine Oak 17 year old", "abv": Decimal("45"),
+           "source_url": "https://example.com/whisky"}
+    with pg_sessions() as db:
+        rejected = backfill_abv(db, [good, bad], apply=True)
+        assert rejected["status"] == "rejected"
+        assert rejected["problems"] == [{"product_id": "p01", "reason": "abv_already_present"}]
+    with pg_sessions() as db:
+        assert db.get(CatalogProduct, "p05").abv is None
+
+
+def test_abv_backfill_manifest_validation(tmp_path):
+    import json
+    file = tmp_path / "patch.json"
+    item = {"product_id": "p05", "name": "男山 純米", "abv": 15.25,
+            "source_url": "https://example.com/product"}
+    file.write_text(json.dumps({"version": 1, "items": [item]}, ensure_ascii=False), encoding="utf-8")
+    assert load_patch(file)[0]["abv"] == __import__("decimal").Decimal("15.25")
+    for abv in (-1, 101, 15.333):
+        file.write_text(json.dumps({"version": 1, "items": [{**item, "abv": abv}]}, ensure_ascii=False))
+        with pytest.raises(InvalidABVPatch):
+            load_patch(file)
+    file.write_text(json.dumps({"version": 1, "items": [{**item, "source_url": "http://127.0.0.1"}]},
+                               ensure_ascii=False))
+    with pytest.raises(InvalidABVPatch):
+        load_patch(file)

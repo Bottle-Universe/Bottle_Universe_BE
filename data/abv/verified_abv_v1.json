@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "product_id": "whisky_wp_0029",
+      "name": "Ardbeg 10",
+      "abv": 46,
+      "source_url": "https://www.ardbeg.com/en-int/products/ardbeg-ten-years-old"
+    }
+  ]
+}
