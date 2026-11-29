@@ -93,6 +93,8 @@ class FlavorAggregate:
     counts: dict[str, int]
     user_review_count: int
     ai_evaluation_count: int
+    app_scored_review_count: int
+    external_scored_review_count: int
     review_count: int
 
     def average(self, axis: str) -> Optional[float]:
@@ -112,12 +114,14 @@ def aggregate_product_flavor(db: Session, product_id: str) -> FlavorAggregate:
     columns += [
         func.count(case((obs.source_type.in_(USER_SOURCE_TYPES), 1))),
         func.count(case((obs.source_type == SOURCE_PRODUCT_AI, 1))),
+        func.count(case((obs.source_type.in_(USER_SOURCE_TYPES[:-1]), 1))),
+        func.count(case((obs.source_type == USER_SOURCE_TYPES[-1], 1))),
     ]
     row = db.execute(select(*columns).where(obs.product_id == product_id)).one()
     sums = {axis: int(row[i * 2]) for i, axis in enumerate(AXES)}
     counts = {axis: int(row[i * 2 + 1]) for i, axis in enumerate(AXES)}
     review_count = db.scalar(select(func.count()).select_from(ProductReview).where(ProductReview.product_id == product_id))
-    return FlavorAggregate(sums, counts, int(row[-2]), int(row[-1]), int(review_count))
+    return FlavorAggregate(sums, counts, int(row[-4]), int(row[-3]), int(row[-2]), int(row[-1]), int(review_count))
 
 
 @dataclass
