@@ -80,13 +80,14 @@ def list_countries(user: Optional[User] = Depends(optional_user), db: Session = 
 
 @router.get("/countries/{iso}/products", response_model=DogamProductPageOut)
 def list_country_products(iso: str, category: Optional[Category] = Query(default=None),
+                          q: Optional[str] = Query(default=None, max_length=100, description="상품명·지역명 부분 일치 검색"),
                           tasted_only: bool = Query(default=False, description="마셔 본 상품만(로그인 필요)"),
                           limit: int = Query(default=20, ge=1, le=50),
                           cursor: Optional[str] = Query(default=None, max_length=400),
                           user: Optional[User] = Depends(optional_user), db: Session = Depends(get_db)):
-    """국가별 상품 목록(이름순)."""
+    """국가별 상품 목록(이름순, 상품명·지역명 부분 검색 지원)."""
     try:
-        stat, items, next_cursor = service.country_products(db, user, iso, category, tasted_only, limit, cursor)
+        stat, items, next_cursor = service.country_products(db, user, iso, category, tasted_only, limit, cursor, q=q)
     except service.DogamError as exc:
         _raise(exc)
     return DogamProductPageOut(
