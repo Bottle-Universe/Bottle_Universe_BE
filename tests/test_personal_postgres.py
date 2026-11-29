@@ -156,6 +156,61 @@ def test_tasted_at_rules(client, pg_sessions):
     assert naive.status_code == 422
 
 
+def test_batch_tasted_atomic_upsert_and_favorites(client, pg_sessions):
+    user_id, auth = make_user(pg_sessions, "batch_user")
+    assert client.post("/v1/users/me/products/tasted:batch", json={"items": [
+        {"product_id": "w1"}
+    ]}).status_code == 401
+    favorite = client.put("/v1/users/me/products/w1/favorite", headers=auth)
+    assert favorite.status_code == 200
+
+    when = "2026-10-03T19:30:00+09:00"
+    res = client.post("/v1/users/me/products/tasted:batch", json={"items": [
+        {"product_id": "w1", "tasted_at": when},
+        {"product_id": "w2", "tasted_at": when},
+    ]}, headers=auth)
+    assert res.status_code == 200, res.text
+    items = res.json()["items"]
+    assert [item["product_id"] for item in items] == ["w1", "w2"]
+    assert items[0]["is_favorite"] is True
+    assert all(parse(item["tasted_at"]) == parse(when) for item in items)
+    assert all(item["tasted"] for item in items)
+
+    # 재요청해도 중복 행을 생성하지 않고 기존 관심 표시를 유지한다.
+    repeated = client.post("/v1/users/me/products/tasted:batch", json={"items": [
+        {"product_id": "w1", "tasted_at": when},
+        {"product_id": "w2"},
+    ]}, headers=auth)
+    assert repeated.status_code == 200
+    assert repeated.json()["items"][0]["is_favorite"] is True
+    assert repeated.json()["items"][1]["tasted_at"] is not None
+    with pg_sessions() as db:
+        assert db.query(UserProduct).filter_by(user_id=user_id).count() == 2
+
+
+def test_batch_tasted_rejects_invalid_items_without_partial_writes(client, pg_sessions):
+    user_id, auth = make_user(pg_sessions, "batch_errors")
+    future = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
+    cases = [
+        ([{"product_id": "w1"}, {"product_id": "gone"}], 404, "product_not_found"),
+        ([{"product_id": "w1"}, {"product_id": "missing"}], 404, "product_not_found"),
+        ([{"product_id": "w1"}, {"product_id": "w2", "tasted_at": future}], 422, "tasted_at_in_future"),
+    ]
+    for items, status, code in cases:
+        res = client.post("/v1/users/me/products/tasted:batch", json={"items": items}, headers=auth)
+        assert res.status_code == status
+        assert res.json()["error"]["code"] == code
+        with pg_sessions() as db:
+            assert db.query(UserProduct).filter_by(user_id=user_id).count() == 0
+
+    for items in ([], [{"product_id": "w1"}, {"product_id": "w1"}],
+                  [{"product_id": "w1", "tasted_at": "2026-10-01T12:00:00"}]):
+        assert client.post("/v1/users/me/products/tasted:batch", json={"items": items}, headers=auth).status_code == 422
+    assert client.post("/v1/users/me/products/tasted:batch", json={"items": [
+        {"product_id": "w1"} for _ in range(101)
+    ]}, headers=auth).status_code == 422
+
+
 def test_collection_requires_auth_and_active_product(client, pg_sessions):
     assert client.put("/v1/users/me/products/w1/favorite").status_code == 401
     assert client.get("/v1/users/me/products").status_code == 401

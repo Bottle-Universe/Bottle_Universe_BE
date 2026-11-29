@@ -143,6 +143,45 @@ def set_tasted(db: Session, user: User, product_id: str, tasted_at: Optional[dat
     return _upsert(db, user, product_id, {"tasted_at": at})
 
 
+def set_tasted_batch(
+    db: Session, user: User, items: list[tuple[str, Optional[datetime]]]
+) -> list[CollectionState]:
+    """여러 시음 기록을 한 트랜잭션에서 저장한다. 하나라도 유효하지 않으면 모두 거절한다."""
+    now = _now()
+    ids = [product_id for product_id, _ in items]
+    active = set(db.scalars(
+        select(CatalogProduct.id).where(
+            CatalogProduct.id.in_(ids), CatalogProduct.is_active.is_(True)
+        )
+    ).all())
+    if len(active) != len(ids):
+        raise PersonalError("product_not_found", 404)
+    values = []
+    for product_id, tasted_at in items:
+        at = tasted_at if tasted_at is not None else now
+        if at.tzinfo is None:
+            raise PersonalError("tasted_at_timezone_required", 422)
+        if at > now + FUTURE_SKEW:
+            raise PersonalError("tasted_at_in_future", 422)
+        values.append({
+            "user_id": user.id, "product_id": product_id, "created_at": now,
+            "updated_at": now, "is_favorite": False, "tasted_at": at,
+        })
+    # on_conflict_do_update는 관심(is_favorite) 상태를 변경하지 않는다.
+    stmt = insert(UserProduct).values(values)
+    stmt = stmt.on_conflict_do_update(
+        index_elements=["user_id", "product_id"],
+        set_={"tasted_at": stmt.excluded.tasted_at, "updated_at": now},
+    )
+    db.execute(stmt)
+    db.commit()
+    rows = db.scalars(select(UserProduct).where(
+        UserProduct.user_id == user.id, UserProduct.product_id.in_(ids)
+    )).all()
+    by_id = {row.product_id: row for row in rows}
+    return [_state(product_id, by_id[product_id]) for product_id in ids]
+
+
 def clear_tasted(db: Session, user: User, product_id: str) -> CollectionState:
     return _clear(db, user, product_id, "tasted_at")
 

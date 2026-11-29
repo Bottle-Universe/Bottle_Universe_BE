@@ -24,9 +24,22 @@ OG 앱은 시음 기록·계정을 기기(AsyncStorage)에만 저장했다. 이 
 | PUT | `/v1/users/me/products/{product_id}/favorite` | 관심 표시 |
 | DELETE | `/v1/users/me/products/{product_id}/favorite` | 관심 해제 |
 | PUT | `/v1/users/me/products/{product_id}/tasted` | 마셔 봄 기록. 본문 `{"tasted_at": "2026-10-03T19:30:00+09:00"}`은 선택, 생략하면 현재 시각 |
+| POST | `/v1/users/me/products/tasted:batch` | 기기 시음 기록 일괄 동기화(1~100건). 전체 성공 또는 전체 실패 |
 | DELETE | `/v1/users/me/products/{product_id}/tasted` | 마셔 봄 해제 |
 
 `tasted_at`은 시간대가 있어야 한다(없으면 422). 현재보다 5분 넘게 미래이면 422 `tasted_at_in_future`.
+
+일괄 동기화 예시:
+
+```json
+{"items":[{"product_id":"whisky_123","tasted_at":"2026-10-03T19:30:00+09:00"},{"product_id":"whisky_124"}]}
+```
+
+- `POST /v1/users/me/products/tasted:batch`는 인증 필수. 응답은 `{"items":[CollectionStateOut,...]}` 형식이며 **요청 순서대로** 상태를 반환한다.
+- 같은 `product_id`가 중복되거나 100건 초과면 422. 비활성/존재하지 않는 상품이 하나라도 있으면 404 `product_not_found`로 **전체 미적용**.
+- 시각은 기존 단건 API와 동일하게 시간대가 필요하고 미래 5분 초과는 422. `tasted_at`을 생략하면 서버 현재 시각.
+- 기존의 `is_favorite`는 유지한다. 같은 시음 기록을 다시 보내도 해당 상품의 시각만 갱신한다. 기록이 처음 등록된 상품은 관심 상태가 false다.
+
 
 상태 응답(PUT/DELETE/GET 단건)
 
