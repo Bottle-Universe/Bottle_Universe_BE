@@ -201,6 +201,7 @@ def test_abv_backfill_requires_matching_name_and_missing_value(catalog, pg_sessi
         assert applied["status"] == "applied" and applied["updated"] == 1
     with pg_sessions() as db:
         assert float(db.get(CatalogProduct, "p05").abv) == 15.0
+        assert db.get(CatalogProduct, "p05").attributes.get("abv") == 15.0
         assert backfill_abv(db, valid, apply=True)["status"] == "rejected"
         assert float(db.get(CatalogProduct, "p05").abv) == 15.0
 
