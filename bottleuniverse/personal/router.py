@@ -7,7 +7,7 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Response
 from fastapi.security import HTTPAuthorizationCredentials
-from pydantic import AwareDatetime, BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field, model_validator
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -91,6 +91,26 @@ class TastedIn(BaseModel):
     tasted_at: Optional[AwareDatetime] = Field(default=None, description="생략하면 현재 시각. 시간대 필수")
 
 
+class TastedBatchItemIn(BaseModel):
+    product_id: str = Field(min_length=1, max_length=200)
+    tasted_at: Optional[AwareDatetime] = Field(default=None, description="생략하면 현재 시각")
+
+
+class TastedBatchIn(BaseModel):
+    items: list[TastedBatchItemIn] = Field(min_length=1, max_length=100)
+
+    @model_validator(mode="after")
+    def reject_duplicate_products(self):
+        ids = [item.product_id for item in self.items]
+        if len(ids) != len(set(ids)):
+            raise ValueError("duplicate product_id in batch")
+        return self
+
+
+class TastedBatchOut(BaseModel):
+    items: list[CollectionStateOut]
+
+
 class ScanCandidateOut(BaseModel):
     product_id: str
     score: Optional[float]
@@ -169,6 +189,16 @@ def put_favorite(product_id: str, user: User = Depends(current_user), db: Sessio
 @router.delete("/products/{product_id}/favorite", response_model=CollectionStateOut)
 def delete_favorite(product_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     return state_out(service.clear_favorite(db, user, product_id))
+
+
+@router.post("/products/tasted:batch", response_model=TastedBatchOut)
+def put_tasted_batch(body: TastedBatchIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """기기의 여러 시음 기록을 한 번에 동기화한다. 실패 시 전체 미적용."""
+    try:
+        states = service.set_tasted_batch(db, user, [(item.product_id, item.tasted_at) for item in body.items])
+    except service.PersonalError as exc:
+        _raise(exc)
+    return TastedBatchOut(items=[state_out(state) for state in states])
 
 
 @router.put("/products/{product_id}/tasted", response_model=CollectionStateOut)
