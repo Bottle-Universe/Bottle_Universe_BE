@@ -77,7 +77,11 @@ def backfill_abv(db: Session, items: list[dict], *, apply: bool = False) -> dict
         return {"status": "rejected", "dry_run": not apply, "checked": len(items), "problems": problems}
     if apply:
         for item in items:
-            products[item["product_id"]].abv = item["abv"]
+            product = products[item["product_id"]]
+            product.abv = item["abv"]
+            # Keep the legacy JSON mirror aligned when it exists.
+            if "abv" in (product.attributes or {}):
+                product.attributes = {**product.attributes, "abv": float(item["abv"])}
         db.commit()
     else:
         db.rollback()
