@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from ..auth.models import User
 from ..database import get_db
+from ..products.image_proxy import proxy_path
 from ..personal.router import optional_user
 from . import service
 
@@ -47,6 +48,7 @@ class DogamProductOut(BaseModel):
     region: str
     abv: Optional[float]
     image_url: Optional[str]
+    image_proxy_url: Optional[str] = None
 
 
 class DogamItemOut(BaseModel):
@@ -96,6 +98,6 @@ def list_country_products(iso: str, category: Optional[Category] = Query(default
             product=DogamProductOut(id=item.product.id, name=item.product.name, brand=item.product.brand or "",
                                     category=item.product.category, region=item.product.region or "",
                                     abv=None if item.product.abv is None else float(item.product.abv),
-                                    image_url=item.product.image_url),
+                                    image_url=item.product.image_url, image_proxy_url=proxy_path(item.product)),
             is_favorite=item.is_favorite, tasted_at=item.tasted_at) for item in items],
         next_cursor=next_cursor)
