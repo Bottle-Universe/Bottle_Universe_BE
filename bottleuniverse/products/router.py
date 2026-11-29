@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
@@ -21,6 +21,7 @@ from ..personal.models import UserProduct
 from ..personal.router import optional_user
 from ..reviews.models import ProductReview
 from .models import CatalogProduct
+from .image_proxy import image_response, proxy_path
 
 router = APIRouter(prefix="/v1", tags=["products"])
 
@@ -54,6 +55,7 @@ class ProductDetailOut(BaseModel):
     description: str
     attributes: dict[str, Any] = Field(description="주종별 추가 정보(숙성 연수, 캐스크, 생산자 등). 키는 주종마다 다름")
     image_url: Optional[str]
+    image_proxy_url: Optional[str] = Field(description="활성화된 경우 서버가 제공하는 이미지 경로. null이면 원본 또는 placeholder 사용")
     source: str = Field(description="데이터 출처")
     is_active: bool
     me: Optional[MyProductStateOut] = Field(description="로그인 시 내 관심·마셔 봄·리뷰 여부")
@@ -65,6 +67,12 @@ def _my_state(db: Session, user: User, product_id: str) -> MyProductStateOut:
                                                  ProductReview.product_id == product_id)))
     return MyProductStateOut(is_favorite=bool(row and row.is_favorite), tasted_at=row.tasted_at if row else None,
                              has_review=bool(has_review))
+
+
+@router.get("/products/{product_id}/image", response_class=Response)
+def get_product_image(product_id: str, db: Session = Depends(get_db)):
+    """검증된 외부 이미지 출처만 서버에서 가져온다(옵트인)."""
+    return image_response(db, product_id)
 
 
 @router.get("/products/{product_id}", response_model=ProductDetailOut)
@@ -86,4 +94,4 @@ def get_product(product_id: str, user: Optional[User] = Depends(optional_user), 
         origin=OriginOut(country=product.country or "", iso=iso, name_ko=country.name_ko if country else None,
                          name_en=country.name_en if country else None, region=product.region or ""),
         description=product.description or "", attributes=product.attributes or {},
-        image_url=product.image_url, source=product.source, is_active=product.is_active, me=me)
+        image_url=product.image_url, image_proxy_url=proxy_path(product), source=product.source, is_active=product.is_active, me=me)
