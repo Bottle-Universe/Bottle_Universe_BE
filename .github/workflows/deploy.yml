@@ -1,32 +1,146 @@
-
 name: Deploy to EC2
 
+# Start with manual deployment. Enable automatic deployment only after a
+# successful production dry run and review of schema migration safety.
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
 
-jobs:
-  test-ssh:
-    runs-on: ubuntu-latest
+concurrency:
+  group: production-deployment
+  cancel-in-progress: false
 
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: bottle_universe
+          POSTGRES_USER: bottle
+          POSTGRES_PASSWORD: bottle
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bottle -d bottle_universe"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://bottle:bottle@localhost:5432/bottle_universe
+      TEST_DATABASE_URL: postgresql+psycopg://bottle:bottle@localhost:5432/bottle_universe
     steps:
-      - name: Configure SSH
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+          cache: pip
+      - run: pip install -e '.[dev]'
+      - run: pytest -q
+      - run: alembic upgrade head
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build app image outside the small EC2 instance
+        run: docker build -t bottle_universe_be-app:latest .
+
+      - name: Configure pinned SSH host key
         env:
           SSH_PRIVATE_KEY: ${{ secrets.EC2_SSH_KEY }}
           EC2_HOST: ${{ secrets.EC2_HOST }}
-          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_HOST_KEY: ${{ vars.EC2_HOST_KEY }}
+        shell: bash
         run: |
+          set -euo pipefail
+          test -n "$SSH_PRIVATE_KEY" && test -n "$EC2_HOST" && test -n "$EC2_HOST_KEY"
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
+          # EC2_HOST_KEY is the verified content of /etc/ssh/ssh_host_ed25519_key.pub,
+          # e.g. "ssh-ed25519 AAAAC3..."; never trust an unauthenticated keyscan.
+          printf '%s %s\n' "$EC2_HOST" "$EC2_HOST_KEY" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
 
-          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+      - name: Verify remote main and preserve current image
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -i ~/.ssh/deploy_key "$EC2_USER@$EC2_HOST" \
+            "DEPLOY_SHA=$GITHUB_SHA ROLLBACK_TAG=rollback-actions-$GITHUB_RUN_ID bash -se" <<'REMOTE'
+          set -euo pipefail
+          cd ~/Bottle_Universe_BE
+          test "$(git branch --show-current)" = main
+          git diff --quiet
+          git diff --cached --quiet
+          test -f .env
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$DEPLOY_SHA"
+          git merge --ff-only origin/main
+          docker image inspect bottle_universe_be-app:latest >/dev/null
+          docker tag bottle_universe_be-app:latest "bottle_universe_be-app:$ROLLBACK_TAG"
+          REMOTE
 
-          ssh -o IdentitiesOnly=yes \
-              -i ~/.ssh/deploy_key \
-              "$EC2_USER@$EC2_HOST" \
-              'echo "SSH connection successful!"'
+      - name: Transfer image over SSH (no remote build)
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker image save bottle_universe_be-app:latest | gzip -1 | \
+            ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -i ~/.ssh/deploy_key "$EC2_USER@$EC2_HOST" 'gzip -dc | docker image load'
+
+      - name: Replace only FastAPI and check public health
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          deploy_remote() {
+            ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -i ~/.ssh/deploy_key "$EC2_USER@$EC2_HOST" \
+              "DEPLOY_SHA=$GITHUB_SHA bash -se" <<'REMOTE'
+          set -euo pipefail
+          cd ~/Bottle_Universe_BE
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$DEPLOY_SHA"
+          test "$(git rev-parse HEAD)" = "$DEPLOY_SHA"
+          docker compose -f docker-compose.prod.yml up -d --no-deps --no-build --force-recreate app
+          REMOTE
+          }
+          rollback() {
+            echo "::warning::Deployment failed; restoring previous app image (database migrations are NOT rolled back)."
+            ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -i ~/.ssh/deploy_key "$EC2_USER@$EC2_HOST" \
+              "ROLLBACK_TAG=rollback-actions-$GITHUB_RUN_ID bash -se" <<'REMOTE'
+          set -euo pipefail
+          cd ~/Bottle_Universe_BE
+          docker tag "bottle_universe_be-app:$ROLLBACK_TAG" bottle_universe_be-app:latest
+          docker compose -f docker-compose.prod.yml up -d --no-deps --no-build --force-recreate app
+          REMOTE
+          }
+          if ! deploy_remote; then
+            rollback || true
+            exit 1
+          fi
+          if ! curl --fail --silent --show-error --retry 12 --retry-delay 5 \
+            --retry-connrefused --max-time 10 \
+            https://api.bottleuniverse.app/health; then
+            rollback || true
+            exit 1
+          fi
+          echo "FastAPI deployed and health check passed"
