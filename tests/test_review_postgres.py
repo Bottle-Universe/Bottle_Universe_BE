@@ -174,6 +174,7 @@ def test_aggregate_is_sum_over_count_with_equal_weights(client, pg_sessions):
     flavor = client.get("/v1/products/p1/flavor").json()
     assert axis(flavor, "sweet") == {"axis": "sweet", "label": "단맛", "average": 7.0, "count": 2}
     assert flavor["review_count"] == 2 and flavor["user_review_count"] == 1
+    assert flavor["app_scored_review_count"] == 1 and flavor["external_scored_review_count"] == 0
 
     with pg_sessions() as db:
         assert service.record_long_review_analysis(db, uuid.UUID(review["id"]), 1, {"sweet": 7, "oak_vanilla": 6},
@@ -617,6 +618,8 @@ def test_recommendations_api(client, pg_sessions, tmp_path):
     ids = [item["product"]["id"] for item in body["items"]]
     assert ids == ["p3", "p4"]                       # 리뷰 3개인 p3 우선, 단맛 와인 p5는 피트 정보가 없어 제외
     first, second = body["items"]
+    assert all("rank_score" in item for item in body["items"])
+    assert first["rank_score"] >= second["rank_score"]
     assert first["insufficient_reviews"] is False and first["user_review_count"] == 3 and first["includes_ai"] is True
     assert second["cross_category"] is True and second["insufficient_reviews"] is True
     assert first["reasons"][0]["axis"] in {"peat_smoky", "finish", "sweet"} and first["reason_text"].endswith("수준이 비슷해요")
@@ -699,6 +702,9 @@ def test_import_export_replaces_data_and_deactivates_others(client, pg_sessions,
     assert axis(flavor, "sweet")["average"] == 7.0 and axis(flavor, "sweet")["count"] == 2
     assert axis(flavor, "peat_smoky") == {"axis": "peat_smoky", "label": "피트·스모키", "average": 9.0, "count": 3}
     assert flavor["user_review_count"] == 2 and flavor["ai_evaluation_count"] == 1      # 외부 사용자 리뷰는 리뷰 수에 포함
+    assert flavor["review_count"] == 0  # 앱에서 작성한 리뷰가 없으므로 목록도 비어 있음
+    assert flavor["app_scored_review_count"] == 0 and flavor["external_scored_review_count"] == 2
+    assert client.get("/v1/products/p1/reviews").json()["items"] == []
     assert client.get("/v1/products/p2/flavor").status_code == 404                     # 비활성 상품
     assert import_export(d, pg_sessions)["external_reviews"] == 5                      # 다시 적재해도 중복 없음
     with pg_sessions() as db:

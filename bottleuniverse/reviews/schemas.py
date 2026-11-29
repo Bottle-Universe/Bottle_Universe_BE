@@ -103,7 +103,9 @@ class ProductFlavorOut(BaseModel):
     product_id: str
     axes: list[FlavorAxisStatOut]
     review_count: int = Field(description="이 상품의 전체 리뷰 수(분석 대기 긴 리뷰 포함)")
-    user_review_count: int = Field(description="향미 점수가 반영된 서로 다른 사용자 리뷰 수")
+    user_review_count: int = Field(description="향미 점수로 집계된 앱·외부 사용자 리뷰 합계")
+    app_scored_review_count: int = Field(description="향미 점수로 집계된 앱 사용자 리뷰 수")
+    external_scored_review_count: int = Field(description="향미 점수로 집계된 외부 사이트 사용자 리뷰 수(앱 리뷰 목록에는 표시되지 않음)")
     ai_evaluation_count: int = Field(description="반영된 상품 AI 평가 수. 사용자 리뷰 수에 포함하지 않음")
     min_user_reviews: int
     insufficient_reviews: bool

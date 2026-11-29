@@ -34,6 +34,7 @@ class AxisMatchOut(BaseModel):
 class RecommendationOut(BaseModel):
     product: RecommendedProductOut
     similarity: float = Field(description="0~1. 1 - 공통 항목의 평균 백분위 차이(같은 주종 안의 상대 위치 기준)")
+    rank_score: float = Field(description="실제 추천 정렬 점수(유사도, 평가 항목 겹침, 리뷰 신뢰도 가산 반영). 유사도 내림차순과 다를 수 있음")
     common_axes: int = Field(description="기준 상품과 함께 평가된 향미 항목 수")
     user_review_count: int
     ai_evaluation_count: int
@@ -107,6 +108,7 @@ def get_recommendations(product_id: str, limit: int = Query(default=10, ge=1, le
             product=RecommendedProductOut(id=rec.profile.product_id, name=rec.profile.name,
                                           brand=rec.profile.brand, category=rec.profile.category),
             similarity=round(rec.similarity, 3),
+            rank_score=round(rec.rank_score, 6),
             common_axes=rec.common_axes,
             user_review_count=rec.profile.user_review_count,
             ai_evaluation_count=rec.profile.ai_evaluation_count,

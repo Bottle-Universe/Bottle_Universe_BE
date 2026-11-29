@@ -29,7 +29,8 @@ def test_long_review_body_is_trimmed():
 def test_aggregate_average_is_sum_over_count():
     zeros = {axis: 0 for axis in AXES}
     aggregate = FlavorAggregate(sums={**zeros, "sweet": 21}, counts={**zeros, "sweet": 3},
-                                user_review_count=2, ai_evaluation_count=1, review_count=2)
+                                user_review_count=2, ai_evaluation_count=1,
+                                app_scored_review_count=2, external_scored_review_count=0, review_count=2)
     assert aggregate.average("sweet") == 7.0 and aggregate.average("acidity") is None
 
 

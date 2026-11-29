@@ -63,6 +63,8 @@ def flavor_out(product_id: str, aggregate: FlavorAggregate, settings: ReviewSett
         axes=axes,
         review_count=aggregate.review_count,
         user_review_count=aggregate.user_review_count,
+        app_scored_review_count=aggregate.app_scored_review_count,
+        external_scored_review_count=aggregate.external_scored_review_count,
         ai_evaluation_count=aggregate.ai_evaluation_count,
         min_user_reviews=settings.flavor_min_user_reviews,
         insufficient_reviews=aggregate.user_review_count < settings.flavor_min_user_reviews,
