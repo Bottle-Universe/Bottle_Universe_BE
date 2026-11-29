@@ -14,7 +14,7 @@ OG 앱의 원산지 지구본(도감)은 17만 개 상품을 국가별 파일로
 | 메서드 | 경로 | 설명 |
 |---|---|---|
 | GET | `/v1/dogam/countries` | 국가별 상품 수(많은 순). 로그인 시 국가별 마셔 본 수 |
-| GET | `/v1/dogam/countries/{iso}/products?category=&tasted_only=&limit=&cursor=` | 국가별 상품 목록(이름순) |
+| GET | `/v1/dogam/countries/{iso}/products?q=&category=&tasted_only=&limit=&cursor=` | 국가별 상품 목록(이름순) |
 
 ### GET /v1/dogam/countries
 
@@ -37,7 +37,7 @@ OG 앱의 원산지 지구본(도감)은 17만 개 상품을 국가별 파일로
 
 | 쿼리 | 설명 |
 |---|---|
-| category | `위스키` / `와인` / `맥주` / `사케` (선택) |
+| q | 상품명·지역명 대소문자 무시 부분 일치(선택, 최대 100자). 공백만 입력하면 검색하지 않음. 검색어 변경 시 cursor를 초기화 |\n| category | `위스키` / `와인` / `맥주` / `사케` (선택) |
 | tasted_only | `true`면 마셔 본 상품만. 로그인 필요(없으면 401 `missing_access_token`) |
 | limit, cursor | 기본 20, 최대 50. 이름순 커서 |
 
@@ -54,6 +54,6 @@ OG 앱의 원산지 지구본(도감)은 17만 개 상품을 국가별 파일로
 }
 ```
 
-`is_favorite`, `tasted_at`은 로그인하지 않으면 `null`이다. 없는 국가 코드는 404 `country_not_found`.
+예: `GET /v1/dogam/countries/826/products?q=Islay&limit=20`\n\n`country.total`은 검색 결과 수가 아니라 해당 국가의 전체 활성 상품 수다. `q`는 반환 목록에만 적용되며 기존 이름순 커서 페이지네이션과 함께 사용할 수 있다.\n\n`is_favorite`, `tasted_at`은 로그인하지 않으면 `null`이다. 없는 국가 코드는 404 `country_not_found`.
 
 마이그레이션 `0007_products_country_name`이 이름순 목록용 인덱스 `(country, name, id) WHERE is_active`를 추가한다.
