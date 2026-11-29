@@ -1,0 +1,20 @@
+name: Docker image smoke test
+
+on:
+  pull_request:
+    paths:
+      - Dockerfile
+      - pyproject.toml
+      - flavor_embedder.pkl
+      - .github/workflows/docker-image-smoke.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production image and validate flavor model
+        run: docker build --progress=plain -t bottle_universe_be-app:smoke .
