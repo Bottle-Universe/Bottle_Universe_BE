@@ -1,11 +1,23 @@
 from __future__ import annotations
 
+import hashlib
+import hmac
 from dataclasses import dataclass
-from typing import Optional
+from datetime import datetime, timedelta, timezone
+from typing import Any, Optional
 
 import httpx
+import jwt
 
 from .config import AuthSettings
+
+APPLE_ISSUER = "https://appleid.apple.com"
+APPLE_JWKS_URL = "https://appleid.apple.com/auth/keys"
+APPLE_TOKEN_URL = "https://appleid.apple.com/auth/token"
+APPLE_REVOKE_URL = "https://appleid.apple.com/auth/revoke"
+KAKAO_UNLINK_URL = "https://kapi.kakao.com/v1/user/unlink"
+
+_apple_jwk_client: Optional[jwt.PyJWKClient] = None
 
 
 @dataclass(frozen=True)
@@ -15,9 +27,14 @@ class SocialProfile:
     email: Optional[str]
     email_verified: bool
     display_name: Optional[str]
+    provider_refresh_token: Optional[str] = None
 
 
 class OAuthExchangeError(RuntimeError):
+    pass
+
+
+class ProviderRevokeError(RuntimeError):
     pass
 
 
@@ -102,3 +119,153 @@ def exchange_kakao(code: str, redirect_uri: str, code_verifier: Optional[str], s
         email_verified=email_verified,
         display_name=nickname,
     )
+
+
+def _parse_bool_claim(value: Any) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() == "true"
+    return False
+
+
+def _get_apple_signing_key(identity_token: str) -> Any:
+    global _apple_jwk_client
+    if _apple_jwk_client is None:
+        _apple_jwk_client = jwt.PyJWKClient(
+            APPLE_JWKS_URL,
+            cache_keys=True,
+            cache_jwk_set=True,
+            lifespan=3600,
+            timeout=10,
+        )
+    return _apple_jwk_client.get_signing_key_from_jwt(identity_token).key
+
+
+def _decode_apple_jwt(token: str, settings: AuthSettings) -> dict[str, Any]:
+    if not settings.apple_client_id:
+        raise OAuthExchangeError("Apple OAuth is not configured")
+    try:
+        signing_key = _get_apple_signing_key(token)
+        return jwt.decode(
+            token,
+            signing_key,
+            algorithms=["RS256"],
+            audience=settings.apple_client_id,
+            issuer=APPLE_ISSUER,
+            options={"require": ["exp", "sub", "iss", "aud"]},
+        )
+    except (jwt.PyJWTError, ValueError, KeyError, OSError) as exc:
+        raise OAuthExchangeError("Apple identity token verification failed") from exc
+
+
+def verify_apple_identity_token(
+    identity_token: str,
+    nonce: str,
+    full_name: Optional[str],
+    settings: AuthSettings,
+) -> SocialProfile:
+    claims = _decode_apple_jwt(identity_token, settings)
+
+    token_nonce = claims.get("nonce")
+    if not isinstance(token_nonce, str) or not token_nonce:
+        raise OAuthExchangeError("Apple identity token missing nonce")
+    expected_nonce = hashlib.sha256(nonce.encode("utf-8")).hexdigest()
+    if not hmac.compare_digest(token_nonce.lower(), expected_nonce.lower()):
+        raise OAuthExchangeError("Apple identity token nonce mismatch")
+
+    subject = claims.get("sub")
+    if not isinstance(subject, str) or not subject.strip():
+        raise OAuthExchangeError("Apple identity token missing sub")
+
+    raw_email = claims.get("email")
+    email = raw_email.strip() if isinstance(raw_email, str) and raw_email.strip() else None
+    email_verified = bool(email) and _parse_bool_claim(claims.get("email_verified"))
+    display_name = (full_name or "").strip()[:100] or None
+
+    return SocialProfile(
+        provider="apple",
+        subject=subject.strip(),
+        email=email,
+        email_verified=email_verified,
+        display_name=display_name,
+    )
+
+
+def apple_client_secret(settings: AuthSettings) -> str:
+    private_key = settings.apple_private_key_pem()
+    if not (settings.apple_client_id and settings.apple_team_id and settings.apple_key_id and private_key):
+        raise OAuthExchangeError("Apple OAuth is not configured")
+    now = datetime.now(timezone.utc)
+    payload = {
+        "iss": settings.apple_team_id,
+        "iat": now,
+        "exp": now + timedelta(minutes=5),
+        "aud": APPLE_ISSUER,
+        "sub": settings.apple_client_id,
+    }
+    try:
+        return jwt.encode(payload, private_key, algorithm="ES256", headers={"kid": settings.apple_key_id})
+    except (jwt.PyJWTError, ValueError, TypeError) as exc:
+        raise OAuthExchangeError("Apple client secret generation failed") from exc
+
+
+def exchange_apple_code(authorization_code: str, expected_subject: str, settings: AuthSettings) -> str:
+    client_secret = apple_client_secret(settings)
+    token = _post_form(
+        APPLE_TOKEN_URL,
+        {
+            "client_id": settings.apple_client_id,
+            "client_secret": client_secret,
+            "code": authorization_code,
+            "grant_type": "authorization_code",
+        },
+    )
+    exchanged_id_token = token.get("id_token")
+    if not isinstance(exchanged_id_token, str) or not exchanged_id_token.strip():
+        raise OAuthExchangeError("Apple token response missing id_token")
+    exchanged_claims = _decode_apple_jwt(exchanged_id_token.strip(), settings)
+    exchanged_sub = exchanged_claims.get("sub")
+    if not isinstance(exchanged_sub, str) or not hmac.compare_digest(exchanged_sub.strip(), expected_subject):
+        raise OAuthExchangeError("Apple authorization code subject mismatch")
+
+    refresh_token = token.get("refresh_token")
+    if not isinstance(refresh_token, str) or not refresh_token.strip():
+        raise OAuthExchangeError("Apple token response missing refresh_token")
+    return refresh_token.strip()
+
+
+def revoke_apple_token(refresh_token: str, settings: AuthSettings) -> None:
+    try:
+        client_secret = apple_client_secret(settings)
+    except OAuthExchangeError as exc:
+        raise ProviderRevokeError("Apple OAuth is not configured for revocation") from exc
+    try:
+        response = httpx.post(
+            APPLE_REVOKE_URL,
+            data={
+                "client_id": settings.apple_client_id,
+                "client_secret": client_secret,
+                "token": refresh_token,
+                "token_type_hint": "refresh_token",
+            },
+            timeout=10,
+        )
+        response.raise_for_status()
+    except httpx.HTTPError as exc:
+        raise ProviderRevokeError("Apple token revocation failed") from exc
+
+
+def unlink_kakao_user(provider_subject: str, settings: AuthSettings) -> None:
+    if not settings.kakao_admin_key:
+        return
+    try:
+        response = httpx.post(
+            KAKAO_UNLINK_URL,
+            headers={"Authorization": f"KakaoAK {settings.kakao_admin_key}"},
+            data={"target_id_type": "user_id", "target_id": provider_subject},
+            timeout=10,
+        )
+        response.raise_for_status()
+    except httpx.HTTPError as exc:
+        raise ProviderRevokeError("Kakao unlink failed") from exc

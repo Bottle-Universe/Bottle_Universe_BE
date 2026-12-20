@@ -50,9 +50,11 @@ DB가 비어 있거나 사용할 수 없으면 `/health`는 `degraded`, 검색·
 | POST | `/v1/auth/email/login` | 이메일·비밀번호 로그인 |
 | POST | `/v1/auth/oauth/google` | Google authorization code 로그인/가입 |
 | POST | `/v1/auth/oauth/kakao` | Kakao authorization code 로그인/가입 |
+| POST | `/v1/auth/oauth/apple` | Apple identity token·authorization code 로그인/가입 |
 | POST | `/v1/auth/refresh` | refresh token 회전 및 재발급 |
 | POST | `/v1/auth/logout` | refresh session 폐기 |
 | GET | `/v1/auth/me` | 현재 사용자 조회 |
+| DELETE | `/v1/auth/me` | 회원 탈퇴(연관 데이터 삭제·토큰 폐기·Apple revoke/Kakao unlink) |
 
 이메일 가입과 소셜 신규 가입은 2~20자의 고유 닉네임을 받습니다. 닉네임에는 한글, 영문, 숫자, 밑줄을 사용할 수 있으며 유니코드 정규화와 영문 대소문자 무시 기준으로 중복을 막습니다. 기존 소셜 사용자의 로그인 요청에서는 닉네임을 생략할 수 있습니다.
 

@@ -43,6 +43,26 @@ class OAuthCodeIn(BaseModel):
     nickname: Optional[str] = Field(default=None, min_length=2, max_length=20)
 
 
+class AppleOAuthIn(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "identity_token": "eyJhbGciOiJSUzI1NiIsImtpZCI6Ii4uLiJ9...",
+                "authorization_code": "c1234567890abcdef",
+                "nonce": "raw-unhashed-nonce-string",
+                "full_name": "Bottle Explorer",
+                "nickname": "BottleFriend",
+            }
+        }
+    )
+
+    identity_token: str = Field(min_length=20, max_length=8192)
+    authorization_code: str = Field(min_length=2, max_length=4096)
+    nonce: str = Field(min_length=16, max_length=512)
+    full_name: Optional[str] = Field(default=None, max_length=100)
+    nickname: Optional[str] = Field(default=None, min_length=2, max_length=20)
+
+
 class UserOut(BaseModel):
     id: str
     email: Optional[str]

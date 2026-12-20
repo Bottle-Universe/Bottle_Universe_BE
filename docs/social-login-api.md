@@ -1,9 +1,9 @@
 # Bottle Universe 소셜 로그인 연동 명세
 
-- 문서 버전: 0.2
+- 문서 버전: 0.3
 - 작성일: 2026-09-08
-- 갱신일: 2026-10-01
-- 대상: 인프라 담당자, Android 프론트엔드 담당자
+- 갱신일: 2026-12-19
+- 대상: 인프라 담당자, Android·iOS 프론트엔드 담당자
 - 백엔드 저장소: `Bottle-Universe/Bottle_Universe_BE`
 - 현재 상태: 백엔드 미배포, 로컬 개발 환경에서 API 제공
 
@@ -16,6 +16,8 @@
 | Google 클라이언트 설정 및 토큰 서버 통신 | 확인 완료 |
 | Google 로컬 실계정 전체 흐름 | 성공 (`POST /v1/auth/oauth/google` 200) |
 | Kakao 로컬 실계정 전체 흐름 | 성공 (`POST /v1/auth/oauth/kakao` 200) |
+| Apple 로그인 (`POST /v1/auth/oauth/apple`) | JWKS(RS256)·nonce 검증, ES256 client secret code 교환, 단위 테스트 통과 (실기기 검증은 Apple `.p8` 키 발급 후 진행) |
+| 계정 삭제 (`DELETE /v1/auth/me`) | 연관 데이터 영구 삭제, Apple `/auth/revoke` 필수 호출, Kakao unlink(선택 키 설정 시), 자동 테스트 통과 |
 | 소셜 계정 생성 및 재로그인 자동 테스트 | 통과 |
 | 가입 요청의 고유 닉네임 검증 | 구현 완료 |
 | 기존 계정의 닉네임 동봉 처리 | 요청 스키마 검증 후 무시, 기존 닉네임 유지 |
@@ -136,6 +138,48 @@ Kakao에서 받은 일회용 authorization code를 Bottle Universe 토큰으로 
 
 Kakao의 [공식 OIDC 메타데이터 문서](https://developers.kakao.com/docs/ko/kakaologin/rest-api#oidc-get-metadata)에는 `S256` 지원이 명시되어 있다. 백엔드의 verifier 전달은 자동 테스트로 확인했다. 이전 Kakao 실계정 성공에 PKCE가 포함되었다는 검증 기록은 없으므로, 실제 연동 시 올바른 verifier의 성공과 잘못된 verifier의 거절을 모두 확인한다. scope는 Google 설정을 그대로 복사하지 않고 Kakao 콘솔 동의항목 ID로 구성한다.
 
+## 5-1. Apple 로그인/가입 (iOS)
+
+### `POST /v1/auth/oauth/apple`
+
+iOS `ASAuthorizationAppleIDProvider`(Sign in with Apple)로 받은 `identity_token`과 `authorization_code`를 검증·교환해 Bottle Universe 토큰을 발급한다.
+
+요청:
+
+```json
+{
+  "identity_token": "<Apple JWT>",
+  "authorization_code": "<Apple single-use authorization code>",
+  "nonce": "<raw unhashed nonce>",
+  "full_name": "홍길동",
+  "nickname": "BottleFriend"
+}
+```
+
+요청 필드:
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---:|---|
+| `identity_token` | string | O | Apple이 발급한 OIDC JWT (`RS256`). 서버가 Apple JWKS(`https://appleid.apple.com/auth/keys`)로 서명, `iss`, `aud(=APPLE_CLIENT_ID)`, `exp`, `sub`, `nonce`를 검증 |
+| `authorization_code` | string | O | 서버가 ES256 client secret JWT로 Apple `/auth/token`과 교환해 `refresh_token`을 저장(추후 계정 삭제 시 `/auth/revoke`에 사용) |
+| `nonce` | string | O | 앱이 생성한 원본 nonce 문자열. 앱은 Apple 요청에 `SHA-256 hex(nonce)`를 전달하고 서버는 `identity_token`의 `nonce` claim과 상수 시간 비교 |
+| `full_name` | string | X | Apple 최초 로그인 시 제공되는 이름. `display_name` 초기값으로 저장(최대 100자) |
+| `nickname` | string | 신규 가입 시 O | 2~20자 고유 닉네임. 기존 계정 로그인에서는 생략 가능 |
+
+처리 규칙:
+
+- Apple `sub`를 사용자 식별자(`social_accounts.provider='apple'`, `provider_subject=sub`)로 사용한다.
+- 사설 릴레이 이메일(`privaterelay.appleid.com`)과 이메일 미제공(`email=null`, `is_email_verified=false`)을 모두 허용한다.
+- 신규 계정이고 `nickname`이 없으면 `422 nickname_required`를 반환한다. 백엔드는 Apple `/auth/token` 교환 전에 가입 가능 여부와 닉네임을 먼저 검사한다.
+- 성공 응답은 Google/Kakao와 동일한 `TokenOut` 형식이다(`provider_refresh_token`은 응답에 노출하지 않음).
+
+필요한 서버 환경변수 (Apple Developer Console에서 발급):
+
+- `APPLE_CLIENT_ID`: iOS Bundle ID (`com.bottleuniverse.app`)
+- `APPLE_TEAM_ID`: 10자리 Apple Developer Team ID
+- `APPLE_KEY_ID`: Sign in with Apple 권한이 포함된 Auth Key ID
+- `APPLE_PRIVATE_KEY`: `.p8` 개인키 PEM 원문 (단일 행 환경변수에서는 줄바꿈을 `\n`으로 이스케이프)
+
 ## 6. 소셜 로그인 성공 응답
 
 Google과 Kakao의 성공 응답은 같다.
@@ -220,6 +264,23 @@ Authorization: Bearer <access_token>
 }
 ```
 
+### 계정 삭제 (회원 탈퇴)
+
+`DELETE /v1/auth/me`
+
+```http
+Authorization: Bearer <access_token>
+```
+
+요청 본문 없음. 성공 시 `204 No Content`를 반환한다.
+
+처리 순서 및 범위:
+
+1. Apple 연동 계정에 저장된 `provider_refresh_token`이 있으면 Apple `https://appleid.apple.com/auth/revoke`를 호출한다. Apple revoke가 실패하면 로컬 계정을 삭제하지 않고 `503 provider_revoke_failed`를 반환해 사용자가 재시도할 수 있게 한다.
+2. Kakao 연동 계정이고 서버에 `KAKAO_ADMIN_KEY`가 설정되어 있으면 `https://kapi.kakao.com/v1/user/unlink`를 best-effort로 호출한다(실패 시 경고 로그만 남기고 탈퇴 진행).
+3. 하나의 트랜잭션에서 `flavor_observations`(사용자 리뷰 연계분), `product_reviews`, `user_products`, `scan_histories`, `email_verifications`, `refresh_sessions`, `social_accounts`, `users` 행을 영구 삭제한다(PostgreSQL FK `ON DELETE CASCADE`와 동일).
+4. 삭제 즉시 기존 access token과 refresh token 모두 `401`로 거절된다.
+
 ## 8. 오류 응답
 
 v0.2부터 서비스 오류와 요청 검증 오류를 다음 본문으로 통일한다. `detail` 형식은 더 이상 반환하지 않는다. 프론트는 `error.code`를 분기 기준으로 사용하고 `message` 문자열에 의존하지 않는다.
@@ -249,6 +310,7 @@ v0.2부터 서비스 오류와 요청 검증 오류를 다음 본문으로 통�
 | 404 | `not_found` | API 경로 확인 |
 | 405 | `method_not_allowed` | HTTP 메서드 확인 |
 | 500 | `internal_server_error` | 일반 오류 안내. refresh 또는 OAuth 재시도 반복 금지 |
+| 503 | `provider_revoke_failed` | 계정 삭제 중 Apple 토큰 폐기 실패. 로컬 계정은 유지되므로 잠시 후 탈퇴 재시도 안내 |
 
 요청 검증 오류 예시:
 

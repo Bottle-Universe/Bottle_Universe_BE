@@ -24,6 +24,7 @@ MESSAGES = {
     "invalid_refresh_token": "Refresh token is invalid or expired",
     "invalid_redirect_uri": "Redirect URI is not allowed for this provider",
     "oauth_exchange_failed": "OAuth authentication failed; please start again",
+    "provider_revoke_failed": "Failed to revoke external sign-in session; please try again",
     "social_account_conflict": "Social account could not be linked",
     "email_delivery_failed": "Verification email could not be sent; please request a resend",
     "validation_error": "Request validation failed",

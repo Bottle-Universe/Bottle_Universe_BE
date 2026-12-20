@@ -13,6 +13,7 @@ def production_settings(**overrides):
         "cors_allowed_origins": ["https://web.example.com"],
         "email_verification_url": "https://auth.example.com/auth/verify-email",
         "email_backend": "smtp", "smtp_host": "smtp.example.com",
+        "apple_client_id": None, "apple_team_id": None, "apple_key_id": None, "apple_private_key": None,
     }
     values.update(overrides)
     return AuthSettings(_env_file=None, **values)
@@ -46,10 +47,39 @@ def test_explicit_empty_lists_disable_development_defaults():
     {"email_backend": "console"},
     {"jwt_secret": "development-secret-change-me-32-bytes"},
     {"app_env": "prodution"},
+    {"apple_client_id": "com.bottleuniverse.app"},
+    {"apple_client_id": "com.bottleuniverse.app", "apple_team_id": "TEAM123456"},
+    {"apple_team_id": "TEAM123456", "apple_key_id": "KEY1234567"},
+    {
+        "apple_client_id": "com.bottleuniverse.app",
+        "apple_team_id": "TEAM123456",
+        "apple_key_id": "KEY1234567",
+        "apple_private_key": "-----BEGIN PRIVATE KEY-----\\nnot-a-valid-key\\n-----END PRIVATE KEY-----",
+    },
 ])
 def test_unsafe_production_configuration_is_rejected(overrides):
     with pytest.raises((ValueError, RuntimeError)):
         production_settings(**overrides).assert_safe()
+
+
+def test_complete_apple_configuration_is_accepted_in_production():
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    ec_pem = ec.generate_private_key(ec.SECP256R1()).private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption(),
+    ).decode("utf-8")
+    settings = production_settings(
+        apple_client_id="com.bottleuniverse.app",
+        apple_team_id="TEAM123456",
+        apple_key_id="KEY1234567",
+        apple_private_key=ec_pem.replace("\n", "\\n"),
+    )
+    settings.assert_safe()
+    assert settings.apple_configured() is True
+    assert "\n" in (settings.apple_private_key_pem() or "")
 
 
 def test_allowlist_environment_variables_are_json_arrays(monkeypatch):
