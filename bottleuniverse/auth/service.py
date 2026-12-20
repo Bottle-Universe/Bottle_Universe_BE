@@ -1,15 +1,16 @@
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .config import AuthSettings
 from .models import EmailVerification, RefreshSession, SocialAccount, User
-from .providers import SocialProfile
+from .providers import ProviderRevokeError, SocialProfile, revoke_apple_token, unlink_kakao_user
 from .security import (
     access_token,
     hash_password,
@@ -19,6 +20,8 @@ from .security import (
     token_digest,
     verify_password,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class AuthError(RuntimeError):
@@ -122,7 +125,8 @@ def authenticate_email(db: Session, email: str, password: str) -> User:
     return user
 
 
-def authenticate_social(db: Session, profile: SocialProfile, nickname: Optional[str] = None) -> User:
+def preflight_social_login(db: Session, profile: SocialProfile, nickname: Optional[str] = None) -> None:
+    """Validate user availability and nickname before consuming an external code (e.g. Apple)."""
     social = db.scalar(select(SocialAccount).where(
         SocialAccount.provider == profile.provider,
         SocialAccount.provider_subject == profile.subject,
@@ -131,11 +135,46 @@ def authenticate_social(db: Session, profile: SocialProfile, nickname: Optional[
         user = db.get(User, social.user_id)
         if not user or not user.is_active:
             raise AuthError("user_unavailable", 403)
-        return user
+        return
 
     provider_email = normalize_email(profile.email) if profile.email else None
     trusted_email = provider_email if profile.email_verified else None
     user = db.scalar(select(User).where(User.email == trusted_email)) if trusted_email else None
+    if user:
+        if not user.is_active:
+            raise AuthError("user_unavailable", 403)
+        return
+
+    if not nickname:
+        raise AuthError("nickname_required", 422)
+    _, nickname_key = _nickname_parts(nickname)
+    if db.scalar(select(User.id).where(User.nickname_key == nickname_key)):
+        raise AuthError("nickname_already_taken", 409)
+
+
+def authenticate_social(db: Session, profile: SocialProfile, nickname: Optional[str] = None) -> User:
+    social = db.scalar(select(SocialAccount).where(
+        SocialAccount.provider == profile.provider,
+        SocialAccount.provider_subject == profile.subject,
+    ))
+    if social:
+        user = db.scalar(select(User).where(User.id == social.user_id).with_for_update())
+        if not user or not user.is_active:
+            raise AuthError("user_unavailable", 403)
+        dirty = False
+        if profile.provider_refresh_token and social.provider_refresh_token != profile.provider_refresh_token:
+            social.provider_refresh_token = profile.provider_refresh_token
+            dirty = True
+        if not user.display_name and profile.display_name:
+            user.display_name = profile.display_name
+            dirty = True
+        if dirty:
+            db.commit()
+        return user
+
+    provider_email = normalize_email(profile.email) if profile.email else None
+    trusted_email = provider_email if profile.email_verified else None
+    user = db.scalar(select(User).where(User.email == trusted_email).with_for_update()) if trusted_email else None
     nickname_key = None
     if not user:
         if not nickname:
@@ -154,7 +193,11 @@ def authenticate_social(db: Session, profile: SocialProfile, nickname: Optional[
     else:
         if not user.is_active:
             raise AuthError("user_unavailable", 403)
-        user.is_email_verified = True
+        if not user.is_email_verified:
+            # Clear any unverified local password so a pre-planted password cannot take over the account.
+            user.password_hash = None
+            db.execute(delete(EmailVerification).where(EmailVerification.user_id == user.id))
+            user.is_email_verified = True
         if not user.display_name and profile.display_name:
             user.display_name = profile.display_name
     try:
@@ -164,6 +207,7 @@ def authenticate_social(db: Session, profile: SocialProfile, nickname: Optional[
             provider=profile.provider,
             provider_subject=profile.subject,
             email=provider_email,
+            provider_refresh_token=profile.provider_refresh_token,
         ))
         db.commit()
         return user
@@ -180,6 +224,9 @@ def authenticate_social(db: Session, profile: SocialProfile, nickname: Optional[
         existing = db.get(User, social.user_id)
         if not existing or not existing.is_active:
             raise AuthError("user_unavailable", 403)
+        if profile.provider_refresh_token and social.provider_refresh_token != profile.provider_refresh_token:
+            social.provider_refresh_token = profile.provider_refresh_token
+            db.commit()
         return existing
 
 
@@ -225,3 +272,58 @@ def revoke_refresh_token(db: Session, raw_token: str) -> None:
     if session and not session.revoked_at:
         session.revoked_at = datetime.now(timezone.utc)
         db.commit()
+
+
+def delete_account(db: Session, user: User, settings: AuthSettings) -> None:
+    """Revoke external sign-in tokens and permanently delete the user and all owned data."""
+    from ..personal.models import ScanHistory, UserProduct
+    from ..reviews.models import FlavorObservation, ProductReview
+
+    def _revoke_apple(tokens: set[str], already_revoked: set[str]) -> None:
+        for rt in tokens:
+            if rt in already_revoked:
+                continue
+            try:
+                revoke_apple_token(rt, settings)
+            except ProviderRevokeError as exc:
+                logger.warning("Apple token revocation failed during account deletion")
+                raise AuthError("provider_revoke_failed", 503) from exc
+            already_revoked.add(rt)
+
+    # 1. Revoke known Apple refresh tokens before acquiring the row lock (avoids holding locks during HTTP I/O).
+    initial_socials = list(db.scalars(select(SocialAccount).where(SocialAccount.user_id == user.id)))
+    revoked_apple_tokens: set[str] = set()
+    _revoke_apple(
+        {s.provider_refresh_token for s in initial_socials if s.provider == "apple" and s.provider_refresh_token},
+        revoked_apple_tokens,
+    )
+
+    # 2. Lock the user row to serialize against concurrent logins, and revoke any newly stored Apple token.
+    locked_user = db.scalar(select(User).where(User.id == user.id).with_for_update())
+    if not locked_user:
+        return
+    socials = list(db.scalars(select(SocialAccount).where(SocialAccount.user_id == user.id)))
+    _revoke_apple(
+        {s.provider_refresh_token for s in socials if s.provider == "apple" and s.provider_refresh_token},
+        revoked_apple_tokens,
+    )
+
+    # 3. Best-effort Kakao unlink only after required Apple revocations succeed.
+    for social in socials:
+        if social.provider == "kakao" and settings.kakao_admin_key:
+            try:
+                unlink_kakao_user(social.provider_subject, settings)
+            except ProviderRevokeError:
+                logger.warning("Best-effort Kakao unlink failed during account deletion; proceeding")
+
+    # 4. Delete all user-owned rows explicitly (works identically on SQLite tests and PostgreSQL CASCADE).
+    review_ids = select(ProductReview.id).where(ProductReview.user_id == user.id)
+    db.execute(delete(FlavorObservation).where(FlavorObservation.review_id.in_(review_ids)))
+    db.execute(delete(ProductReview).where(ProductReview.user_id == user.id))
+    db.execute(delete(UserProduct).where(UserProduct.user_id == user.id))
+    db.execute(delete(ScanHistory).where(ScanHistory.user_id == user.id))
+    db.execute(delete(EmailVerification).where(EmailVerification.user_id == user.id))
+    db.execute(delete(RefreshSession).where(RefreshSession.user_id == user.id))
+    db.execute(delete(SocialAccount).where(SocialAccount.user_id == user.id))
+    db.execute(delete(User).where(User.id == user.id))
+    db.commit()

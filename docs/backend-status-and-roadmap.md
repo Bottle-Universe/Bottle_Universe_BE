@@ -1,8 +1,8 @@
 # Bottle Universe 백엔드 현황 및 구현 로드맵
 
-- 갱신일: 2026-11-23
+- 갱신일: 2026-12-19
 - 저장소: `Bottle-Universe/Bottle_Universe_BE`
-- 인증 계약: v0.2 (2026-10-01). 상품 DB 전환: 이슈 #4 (2026-11-01). 리뷰·향미 집계: `0003_reviews` (2026-11-06), 긴 리뷰 분석 대기열 `0004_review_analysis_queue` (2026-11-07), 내보낸 데이터셋 `0005_export_dataset` (2026-11-21), 개인 기록 `0006_personal_records` (2026-11-22), 도감 목록 인덱스 `0007_products_country_name` (2026-11-23).
+- 인증 계약: v0.2 (2026-10-01) + Apple 로그인·계정 삭제 `0008_apple_auth_delete` (2026-12-19). 상품 DB 전환: 이슈 #4 (2026-11-01). 리뷰·향미 집계: `0003_reviews` (2026-11-06), 긴 리뷰 분석 대기열 `0004_review_analysis_queue` (2026-11-07), 내보낸 데이터셋 `0005_export_dataset` (2026-11-21), 개인 기록 `0006_personal_records` (2026-11-22), 도감 목록 인덱스 `0007_products_country_name` (2026-11-23).
 
 ## 1. 현재 상태
 
@@ -10,7 +10,7 @@
 
 | 영역 | 상태 |
 |---|---|
-| 인증 | 이메일 가입·인증·재발송·로그인, Google/Kakao, 고유 닉네임, refresh/logout/me 구현 |
+| 인증 | 이메일 가입·인증·재발송·로그인, Google/Kakao/Apple 로그인, 고유 닉네임, refresh/logout/me, 계정 삭제(`DELETE /v1/auth/me`) 구현 |
 | 인증 연동 | 공통 error envelope, redirect/CORS 목록, 비활성 계정 차단, 설정 가능한 메일 링크 구현 |
 | 상품 스키마 | `products`, `product_sources`, 전역 문서 빈도 materialized view 구현 |
 | 실제 데이터 | 입력 168,319행 중 168,261개 상품·출처 적재. 증류주 58건 제외, 도수 누락 4,462건 NULL |

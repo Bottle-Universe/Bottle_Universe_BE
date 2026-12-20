@@ -17,6 +17,7 @@ reports/
 .env
 .env.*
 !.env.example
+*.p8
 *.db
 *.sqlite3
 

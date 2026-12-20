@@ -55,6 +55,20 @@ class AuthSettings(BaseSettings):
     google_client_secret: Optional[str] = None
     kakao_client_id: Optional[str] = None
     kakao_client_secret: Optional[str] = None
+    kakao_admin_key: Optional[str] = None
+
+    apple_client_id: Optional[str] = None
+    apple_team_id: Optional[str] = None
+    apple_key_id: Optional[str] = None
+    apple_private_key: Optional[str] = None
+
+    def apple_private_key_pem(self) -> Optional[str]:
+        if not self.apple_private_key:
+            return None
+        return self.apple_private_key.replace("\\n", "\n").strip()
+
+    def apple_configured(self) -> bool:
+        return bool(self.apple_client_id and self.apple_team_id and self.apple_key_id and self.apple_private_key_pem())
 
     def redirect_uris_for(self, provider: str) -> list[str]:
         configured = self.google_redirect_uris if provider == "google" else self.kakao_redirect_uris
@@ -85,6 +99,24 @@ class AuthSettings(BaseSettings):
             raise ValueError("EMAIL_VERIFICATION_URL must not include a query")
         if production and (self.email_backend != "smtp" or not self.smtp_host):
             raise RuntimeError("Production email verification requires EMAIL_BACKEND=smtp and SMTP_HOST")
+        apple_fields = (self.apple_client_id, self.apple_team_id, self.apple_key_id, self.apple_private_key_pem())
+        if production and any(apple_fields):
+            if not all(apple_fields):
+                raise RuntimeError(
+                    "APPLE_CLIENT_ID, APPLE_TEAM_ID, APPLE_KEY_ID, and APPLE_PRIVATE_KEY must all be configured together"
+                )
+            from cryptography.hazmat.primitives import serialization
+            from cryptography.hazmat.primitives.asymmetric import ec
+
+            try:
+                key = serialization.load_pem_private_key(
+                    (self.apple_private_key_pem() or "").encode("utf-8"),
+                    password=None,
+                )
+            except (ValueError, TypeError) as exc:
+                raise RuntimeError("APPLE_PRIVATE_KEY must be a valid PEM-encoded EC private key") from exc
+            if not isinstance(key, ec.EllipticCurvePrivateKey):
+                raise RuntimeError("APPLE_PRIVATE_KEY must be an EC private key for ES256 signing")
 
 
 @lru_cache
